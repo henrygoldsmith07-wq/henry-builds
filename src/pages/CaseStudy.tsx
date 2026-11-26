@@ -463,9 +463,9 @@ export default function CaseStudy() {
                   <dd className="mt-2 text-sm leading-6 text-muted-foreground">
                     {authorship.built.length} of {authorship.built.length + authorship.notBuilt.length}{" "}
                     claimed as mine, listed under{" "}
-                    <Link to="#authorship" className="underline underline-offset-2 hover:text-foreground">
+                    <a href="#authorship" className="underline underline-offset-2 hover:text-foreground">
                       what I built
-                    </Link>
+                    </a>
                     .
                   </dd>
                 </div>

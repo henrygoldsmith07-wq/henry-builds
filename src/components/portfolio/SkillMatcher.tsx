@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState, type ChangeEvent } from "react";
-import { Link } from "react-router";
 import { CheckCircle2, FileText, X } from "lucide-react";
 import { demonstratesOf, projects } from "@/data/registry";
 
@@ -171,7 +170,7 @@ export function SkillMatcher() {
 
           <p className="text-sm text-muted-foreground">
             See the capability coverage recorded in published case studies on the{" "}
-            <Link to="#skills" className="underline">capability map</Link>.
+            <a href="#skills" className="underline">capability map</a>.
           </p>
         </div>
       )}

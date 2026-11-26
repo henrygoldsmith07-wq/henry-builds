@@ -41,6 +41,30 @@ test("every analytics tab renders without a page error", async ({ page }) => {
   expect(pageErrors).toEqual([]);
 });
 
+test("skill matcher's capability map link opens the Skills tab on /analytics", async ({
+  page,
+}) => {
+  await page.goto("/analytics");
+
+  const resume = page.getByRole("tab", { name: "Resume Matcher" });
+  await resume.dispatchEvent("click");
+
+  // The matcher's result links only appear once there is text to check.
+  await page.locator("#skill-matcher-text").fill("React TypeScript accessibility");
+
+  const capabilityMap = page.getByRole("link", { name: "capability map" });
+  await expect(capabilityMap).toHaveAttribute("href", "#skills");
+  await capabilityMap.dispatchEvent("click");
+
+  // The hash belongs to the analytics page's tab router, not to React Router's
+  // path navigation: clicking this link must not send the visitor to "/".
+  await expect(page).toHaveURL(/\/analytics#skills$/);
+  await expect(page.getByRole("tab", { name: "Skills Heatmap" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+});
+
 test("contact form reports an unconfigured endpoint instead of claiming success", async ({
   page,
 }) => {
