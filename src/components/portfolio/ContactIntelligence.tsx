@@ -9,15 +9,26 @@
  * The form is optional - basic contact still works via direct email links.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Mail, Sparkles } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   contactFormDataSchema,
+  interestAreaSchema,
   type ContactFormData,
   type InterestArea,
 } from "@/types/contact";
+import {
+  clearContactDraft,
+  hasContactDraftContent,
+  loadContactDraft,
+  saveContactDraft,
+} from "@/lib/contact-draft";
+import {
+  InquiryBrief,
+  type InquiryBriefProps,
+} from "@/components/portfolio/InquiryBrief";
 import { projects } from "@/data/registry";
 import { profile } from "@/data/profile";
 
@@ -65,7 +76,7 @@ function ProjectInterestSelector({
                     : "border-border bg-background"
                 } flex items-center justify-center transition-colors`}
               >
-                {isSelected && <Check className="size-3.5 text-primary" />}
+                {isSelected && <Check className="size-3.5 text-primary-foreground" />}
               </div>
               
               <div className="flex-1 min-w-0">
@@ -73,7 +84,7 @@ function ProjectInterestSelector({
                 <p className="mt-0.5 text-xs text-muted-foreground truncate">
                   {project.tagline}
                 </p>
-                <p className="mt-2 text-[10px] text-muted-foreground/70">
+                <p className="mt-2 text-[10px] text-muted-foreground">
                   {project.caseStudy.outcomes.filter((outcome) => outcome.evidence.length > 0).length} evidenced outcomes •{" "}
                   {project.caseStudy.limitations.length} documented limitations
                 </p>
@@ -91,15 +102,31 @@ function ProjectInterestSelector({
  * Integrates into the landing page or can be used standalone.
  */
 export function ContactIntelligence() {
+  // Build-time contact destination, read once per render so the form can state
+  // up front when sending is impossible instead of only after a failed attempt.
+  const configuredEndpoint = (import.meta.env.VITE_CONTACT_ENDPOINT as string | undefined)?.trim();
+  const endpointConfigured = Boolean(configuredEndpoint);
+  const [initialDraft] = useState(loadContactDraft);
+  const [draftRestored] = useState(() => hasContactDraftContent(initialDraft));
   const [isExpanded, setIsExpanded] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  
-  // Form state
-  const [selectedInterestAreas, setSelectedInterestAreas] = useState<InterestArea[]>([]);
-  const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
-  
+  const [brief, setBrief] = useState<InquiryBriefProps | null>(null);
+
+  // Form state. Restore only values that still map to real registry entries;
+  // stale slugs from an older build must not appear as hidden selections.
+  const [selectedInterestAreas, setSelectedInterestAreas] = useState<InterestArea[]>(() =>
+    (initialDraft?.interestAreas ?? []).filter((id): id is InterestArea =>
+      (interestAreaSchema.options as readonly string[]).includes(id),
+    ),
+  );
+  const [selectedProjects, setSelectedProjects] = useState<string[]>(() =>
+    (initialDraft?.interestedProjects ?? []).filter((slug) =>
+      projects.some((project) => project.slug === slug),
+    ),
+  );
+
   // Initialize form with react-hook-form
   const {
     register,
@@ -109,12 +136,13 @@ export function ContactIntelligence() {
   } = useForm<ContactFormData>({
     resolver: zodResolver(contactFormDataSchema),
     defaultValues: {
-      name: "",
-      email: "",
-      inquiryType: "consulting",
+      name: initialDraft?.name ?? "",
+      email: initialDraft?.email ?? "",
+      inquiryType: initialDraft?.inquiryType ?? "consulting",
+      referralSource: initialDraft?.referralSource ?? "",
       interestedProjects: [],
       interestAreas: [],
-      message: "",
+      message: initialDraft?.message ?? "",
       consent: {
         emailConsent: false,
         analyticsConsent: false,
@@ -123,13 +151,45 @@ export function ContactIntelligence() {
     },
   });
 
+  // Keep the draft in this browser only. Text fields are observed through
+  // react-hook-form; the two button-based selectors are plain React state, so
+  // they are written on every change as well. Consent is never included.
+  useEffect(() => {
+    const persist = () => {
+      const values = getValues();
+      saveContactDraft({
+        name: values.name ?? "",
+        email: values.email ?? "",
+        referralSource: values.referralSource ?? "",
+        inquiryType: values.inquiryType ?? "consulting",
+        message: values.message ?? "",
+        interestedProjects: selectedProjects,
+        interestAreas: selectedInterestAreas,
+      });
+    };
+    // eslint-disable-next-line react-hooks/incompatible-library -- subscription lives in an effect, not a memoised render value
+    const subscription = watch(persist);
+    persist();
+    return () => subscription.unsubscribe();
+  }, [getValues, watch, selectedProjects, selectedInterestAreas]);
+
   // Submission requires the visitor's explicit email consent. Watch the
   // checkbox so the submit button stays disabled until it is actually checked.
-  // react-hook-form's `watch` is intentionally outside React Compiler's
-  // memoisation model; this component is not memoised and the value is read
-  // only to gate a button, so the warning does not apply here.
-  // eslint-disable-next-line react-hooks/incompatible-library
+  // The value is read only to gate a button; the subscription that persists
+  // the draft lives in the effect above.
   const emailConsentGiven = watch("consent.emailConsent") === true;
+  // The brief is built from what the visitor has entered, so offer it only once
+  // there is something real to put in it; an empty brief would be a dead end.
+  const watchedMessage = watch("message");
+  const watchedName = watch("name");
+  const watchedEmail = watch("email");
+  const briefHasContent = Boolean(
+    (watchedMessage ?? "").trim() ||
+      (watchedName ?? "").trim() ||
+      (watchedEmail ?? "").trim() ||
+      selectedProjects.length ||
+      selectedInterestAreas.length,
+  );
   const submitDisabled =
     isSubmitting ||
     selectedProjects.length === 0 ||
@@ -263,7 +323,7 @@ export function ContactIntelligence() {
     // endpoint, submitting to a hardcoded /api/contact always failed and then
     // opened a mailto addressed to the visitor's own (optional) email. Say so
     // plainly instead of pretending the message was received.
-    const endpoint = (import.meta.env.VITE_CONTACT_ENDPOINT as string | undefined)?.trim();
+    const endpoint = configuredEndpoint;
     if (!endpoint) {
       setSubmitError(
         "Direct contact is not configured on this site yet. You can reach me on GitHub instead.",
@@ -305,6 +365,8 @@ export function ContactIntelligence() {
         throw new Error(`Contact endpoint returned ${response.status}`);
       }
 
+      // The inquiry is on its way: no reason to keep the draft in this browser.
+      clearContactDraft();
       setSubmitSuccess(true);
     } catch (error) {
       console.error("Contact form error:", error);
@@ -315,6 +377,23 @@ export function ContactIntelligence() {
       setIsSubmitting(false);
     }
   };
+
+  // The site has no configured destination by default. Instead of leaving a
+  // visitor with typed text and an error, turn that text into a checkable brief
+  // they can take away. This reads the same registry the case studies use.
+  function prepareBrief() {
+    const values = getValues();
+    setBrief({
+      name: values.name ?? "",
+      email: values.email ?? "",
+      inquiryType: values.inquiryType ?? "consulting",
+      message: values.message ?? "",
+      projectSlugs: selectedProjects,
+      interestLabels: interestAreas
+        .filter((area) => selectedInterestAreas.includes(area.id))
+        .map((area) => area.label),
+    });
+  }
 
   if (submitSuccess) {
     return (
@@ -377,6 +456,24 @@ export function ContactIntelligence() {
           Close
         </button>
       </div>
+
+      {draftRestored && (
+        <p
+          role="status"
+          className="rounded-lg border border-border bg-muted p-3 text-xs leading-5 text-muted-foreground"
+        >
+          Your earlier draft was restored from this browser. Consent was not
+          stored — check the box again before sending.
+        </p>
+      )}
+
+      {!endpointConfigured && (
+        <p className="rounded-lg border border-border bg-muted p-3 text-xs leading-5 text-muted-foreground">
+          Direct sending is not configured on this site yet, so Send inquiry
+          cannot deliver a message. You can prepare an evidence brief to take
+          with you, or reach me on GitHub.
+        </p>
+      )}
 
       {/* Inquiry type */}
       <div className="space-y-2">
@@ -452,7 +549,7 @@ export function ContactIntelligence() {
                       : "border-border bg-background"
                   } flex items-center justify-center transition-colors`}
                 >
-                  {isSelected && <Check className="size-3 text-primary" />}
+                  {isSelected && <Check className="size-3 text-primary-foreground" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium">{area.label}</p>
@@ -544,6 +641,17 @@ export function ContactIntelligence() {
         </p>
       )}
 
+      {(submitError || !endpointConfigured) && (
+        <button
+          type="button"
+          onClick={prepareBrief}
+          disabled={!briefHasContent}
+          className="button-secondary w-full"
+        >
+          Prepare an evidence brief instead
+        </button>
+      )}
+
       {/* Submit */}
       <button
         type="submit"
@@ -556,6 +664,8 @@ export function ContactIntelligence() {
       >
         {isSubmitting ? "Sending..." : "Send inquiry"}
       </button>
+
+      {brief && <InquiryBrief {...brief} />}
 
       {/* Helper text */}
       <p className="text-xs text-muted-foreground">

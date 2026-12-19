@@ -54,7 +54,10 @@ export default function Projects() {
     [],
   );
 
-  const query = searchParams.get("q")?.trim() ?? "";
+  // Keep the raw param for the controlled input. Trimming it on every render
+  // deletes a space as soon as it is typed, making multi-word searches impossible.
+  const queryParam = searchParams.get("q") ?? "";
+  const query = queryParam.trim();
   const stageParam = searchParams.get("stage");
   const categoryParam = searchParams.get("category");
   const stageFilter: Stage | typeof ALL = stageOrder.includes(
@@ -75,8 +78,7 @@ export default function Projects() {
     const next = new URLSearchParams(searchParams);
 
     if (updates.q !== undefined) {
-      const nextQuery = updates.q.trimStart();
-      if (nextQuery) next.set("q", nextQuery);
+      if (updates.q) next.set("q", updates.q);
       else next.delete("q");
     }
 
@@ -122,7 +124,7 @@ export default function Projects() {
   }, [categoryFilter, query, stageFilter]);
 
   const hasFilters =
-    query.length > 0 || stageFilter !== ALL || categoryFilter !== ALL;
+    queryParam.length > 0 || stageFilter !== ALL || categoryFilter !== ALL;
 
   return (
     <div className="portfolio-shell min-h-screen overflow-x-hidden bg-background text-foreground">
@@ -185,12 +187,12 @@ export default function Projects() {
               />
               <input
                 type="search"
-                value={query}
+                value={queryParam}
                 onChange={(event) => updateFilters({ q: event.target.value })}
                 placeholder="Search by project, technology or topic"
                 className="min-h-12 w-full rounded-full border border-border bg-background pl-11 pr-11 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground"
               />
-              {query && (
+              {queryParam && (
                 <button
                   type="button"
                   onClick={() => updateFilters({ q: "" })}
@@ -367,7 +369,7 @@ export default function Projects() {
                       {carriedCi && (
                         <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
                           Carried forward{" "}
-                          <span className="text-muted-foreground/70">
+                          <span className="text-muted-foreground">
                             — the last refresh could not reach this repository, so this
                             result has not been re-verified since.
                           </span>

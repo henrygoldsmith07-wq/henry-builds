@@ -71,6 +71,281 @@ for (const route of allRoutes) {
   }
 }
 
+for (const theme of ["light", "dark"] as const) {
+  test(`the expanded smart contact form has no serious accessibility violations (${theme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await page.addInitScript((mode) => {
+      window.localStorage.setItem("henry-theme", mode);
+    }, theme);
+
+    await page.goto("/#contact");
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("main")).toBeVisible();
+
+    const scan = async (label: string) => {
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      const blocking = results.violations.filter((violation) =>
+        BLOCKING.has(violation.impact ?? ""),
+      );
+      expect(
+        blocking,
+        `${label}: ` +
+          blocking
+            .map(
+              (v) =>
+                `${v.id} (${v.impact}): ${v.help}\n  ${v.nodes[0]?.target.join(" ")}`,
+            )
+            .join("\n"),
+      ).toEqual([]);
+    };
+
+    // The form ships collapsed, so the route scans above never see inside it.
+    // Expanded, its boxes sit inside the inverted contact panel; without the
+    // theme-normal card they rendered at ~1:1 contrast in both schemes.
+    await page.getByRole("button", { name: /Smart contact options/i }).click();
+    await expect(
+      page.getByRole("heading", { name: "Let's talk about it" }),
+    ).toBeVisible();
+    await scan("expanded form");
+
+    // The evidence brief is the other state no route scan reaches.
+    await page.fill(
+      "#message",
+      "Hello Henry, I would like to discuss a project with you.",
+    );
+    await page.getByRole("button", { name: /Prepare an evidence brief/i }).click();
+    await expect(page.locator("#inquiry-brief-heading")).toBeVisible();
+    await scan("evidence brief open");
+  });
+}
+
+/*
+ * Browser-side helper: composited contrast ratio of every visible element
+ * matching `selector`, measured by rasterising each text colour over its real
+ * ancestor background chain on a 1px canvas — the browser composites alpha in
+ * sRGB exactly as on screen. axe cannot parse semi-transparent oklab colours
+ * (it files them "incomplete" and never fails), so tests that guard faint
+ * text measure the ratio directly with this.
+ */
+function compositedContrastOf(selector: string) {
+  const luminance = (data: Uint8ClampedArray): number => {
+    const channel = (value: number): number => {
+      const v = value / 255;
+      return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    return (
+      0.2126 * channel(data[0]) +
+      0.7152 * channel(data[1]) +
+      0.0722 * channel(data[2])
+    );
+  };
+  const ratioOf = (el: Element): number => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("2d canvas unavailable");
+    const paint = (colour: string) => {
+      ctx.fillStyle = "#010203";
+      const sentinel = ctx.fillStyle;
+      ctx.fillStyle = colour;
+      if (ctx.fillStyle === sentinel) {
+        throw new Error(`canvas rejected colour: ${colour}`);
+      }
+      ctx.fillRect(0, 0, 1, 1);
+    };
+    const chain: string[] = [];
+    for (let node: Element | null = el; node; node = node.parentElement) {
+      chain.unshift(getComputedStyle(node).backgroundColor);
+    }
+    ctx.clearRect(0, 0, 1, 1);
+    for (const colour of chain) {
+      if (colour && colour !== "rgba(0, 0, 0, 0)" && colour !== "transparent") {
+        paint(colour);
+      }
+    }
+    const bg = ctx.getImageData(0, 0, 1, 1).data;
+    paint(getComputedStyle(el).color);
+    const fg = ctx.getImageData(0, 0, 1, 1).data;
+    const a = luminance(fg);
+    const b = luminance(bg);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  };
+
+  const out: { label: string; ratio: number; fontSize: number }[] = [];
+  for (const el of Array.from(
+    document.querySelectorAll<HTMLElement>(selector),
+  )) {
+    if (!el.getClientRects().length) continue;
+    out.push({
+      label: `${el.tagName.toLowerCase()} (${String(el.className).split(" ").slice(0, 4).join(" ")})`,
+      ratio: ratioOf(el),
+      fontSize: parseFloat(getComputedStyle(el).fontSize),
+    });
+  }
+  return out;
+}
+
+for (const theme of ["light", "dark"] as const) {
+  test(`faint meta text in the expanded contact form still meets 4.5:1 (${theme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await page.addInitScript((mode) => {
+      window.localStorage.setItem("henry-theme", mode);
+    }, theme);
+
+    await page.goto("/#contact");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: /Smart contact options/i }).click();
+    await expect(
+      page.getByRole("heading", { name: "Let's talk about it" }),
+    ).toBeVisible();
+
+    /*
+     * axe cannot parse semi-transparent oklab colours — it files them as
+     * "incomplete" and never fails — so measure the composited ratio
+     * directly: rasterise each text colour over its real background chain on
+     * a 1px canvas, which makes the browser composite the alpha in sRGB
+     * exactly as it does on screen. WCAG 1.4.3 requires 4.5:1 at this size.
+     * The project picker's meta line ("N evidenced outcomes • M documented
+     * limitations") shipped at 70% opacity, ~3:1 in both schemes.
+     */
+    const measured = await page.evaluate(() => {
+      const alphaOf = (colour: string): number => {
+        const slash = colour.match(/\/\s*([0-9.]+)%?\s*\)/);
+        if (slash) {
+          const value = parseFloat(slash[1]);
+          return value > 1 ? value / 100 : value;
+        }
+        const rgba = colour.match(/rgba\([^)]*,\s*([0-9.]+)\s*\)/);
+        return rgba ? parseFloat(rgba[1]) : 1;
+      };
+      const luminance = (data: Uint8ClampedArray): number => {
+        const channel = (value: number): number => {
+          const v = value / 255;
+          return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        };
+        return (
+          0.2126 * channel(data[0]) +
+          0.7152 * channel(data[1]) +
+          0.0722 * channel(data[2])
+        );
+      };
+      const ratioOf = (el: Element): number => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1;
+        canvas.height = 1;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("2d canvas unavailable");
+        const paint = (colour: string) => {
+          ctx.fillStyle = "#010203";
+          const sentinel = ctx.fillStyle;
+          ctx.fillStyle = colour;
+          if (ctx.fillStyle === sentinel) {
+            throw new Error(`canvas rejected colour: ${colour}`);
+          }
+          ctx.fillRect(0, 0, 1, 1);
+        };
+        const chain: string[] = [];
+        for (let node: Element | null = el; node; node = node.parentElement) {
+          chain.unshift(getComputedStyle(node).backgroundColor);
+        }
+        ctx.clearRect(0, 0, 1, 1);
+        for (const colour of chain) {
+          if (
+            colour &&
+            colour !== "rgba(0, 0, 0, 0)" &&
+            colour !== "transparent"
+          ) {
+            paint(colour);
+          }
+        }
+        const bg = ctx.getImageData(0, 0, 1, 1).data;
+        paint(getComputedStyle(el).color);
+        const fg = ctx.getImageData(0, 0, 1, 1).data;
+        const a = luminance(fg);
+        const b = luminance(bg);
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      };
+
+      const form = document.querySelector("section#contact form");
+      if (!form) throw new Error("contact form not found");
+      const meta = Array.from(form.querySelectorAll("p")).find((p) =>
+        p.textContent?.includes("evidenced outcomes"),
+      );
+      const faint: { label: string; ratio: number }[] = [];
+      for (const el of Array.from(form.querySelectorAll<HTMLElement>("*"))) {
+        if (!el.getClientRects().length) continue;
+        const hasText = Array.from(el.childNodes).some(
+          (node) =>
+            node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+        );
+        if (!hasText) continue;
+        if (alphaOf(getComputedStyle(el).color) < 1) {
+          faint.push({
+            label: `${el.tagName.toLowerCase()} (${String(el.className).split(" ").slice(0, 4).join(" ")})`,
+            ratio: ratioOf(el),
+          });
+        }
+      }
+      return { meta: meta ? ratioOf(meta) : null, faint };
+    });
+
+    if (measured.meta === null) {
+      throw new Error("project meta line not found in the expanded form");
+    }
+    expect(
+      measured.meta,
+      `project meta line contrast ${measured.meta.toFixed(2)}:1 in ${theme} mode`,
+    ).toBeGreaterThanOrEqual(4.5);
+    for (const entry of measured.faint) {
+      expect(
+        entry.ratio,
+        `${entry.label} at ${entry.ratio.toFixed(2)}:1 in ${theme} mode`,
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  test(`accent dot punctuation on the landing headings meets large-text contrast (${theme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await page.addInitScript((mode) => {
+      window.localStorage.setItem("henry-theme", mode);
+    }, theme);
+
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+
+    /*
+     * The hero and "Three rules" headings end their sentences with an
+     * accent-coloured period (.accent-dot). It shipped as the surface accent
+     * token, which on the near-white light background composited to
+     * 1.7-1.8:1 — nearly invisible, and below the WCAG 1.4.3 3:1 floor for
+     * large text (these render at 90-154px bold). axe cannot see it either,
+     * so measure the composited ratio directly. The fix uses a text-safe
+     * accent token that targets 4.5:1 for margin; this assertion holds the
+     * WCAG large-text floor in both schemes.
+     */
+    const dots = await page.evaluate(compositedContrastOf, ".accent-dot");
+    expect(
+      dots.length,
+      "expected the h1 and h2 accent dots on the landing page",
+    ).toBeGreaterThanOrEqual(2);
+    for (const dot of dots) {
+      expect(
+        dot.ratio,
+        `${dot.label} at ${dot.ratio.toFixed(2)}:1 in ${theme} mode`,
+      ).toBeGreaterThanOrEqual(3);
+    }
+  });
+}
+
 test("every page has exactly one h1 and a main landmark", async ({ page }) => {
   for (const route of allRoutes) {
     await page.goto(route.path);
@@ -112,6 +387,29 @@ test("project discovery filters are shareable and reset cleanly", async ({
   await expect(page).toHaveURL(/stage=beta/);
 
   await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page.getByRole("status")).toContainText(
+    `Showing ${projectSlugs.length} of ${projectSlugs.length} projects`,
+  );
+});
+
+test("project search preserves spaces while typing a multi-word query", async ({
+  page,
+}) => {
+  await page.goto("/projects");
+  const search = page.getByRole("searchbox", { name: "Search projects" });
+  await search.click();
+  await page.keyboard.type("studio french", { delay: 30 });
+
+  await expect(search).toHaveValue("studio french");
+  await expect(page).toHaveURL(/q=studio(?:\+|%20)french/);
+  await expect(page.getByRole("status")).toContainText("Showing 1 of");
+  await expect(
+    page.getByRole("heading", { name: "Le Studio French" }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(search).toHaveValue("");
   await expect(page).toHaveURL(/\/projects$/);
   await expect(page.getByRole("status")).toContainText(
     `Showing ${projectSlugs.length} of ${projectSlugs.length} projects`,
@@ -222,6 +520,54 @@ test("saved theme preference is applied on navigation", async ({ page }) => {
   await expect(page.locator("html")).toHaveClass(/dark/);
 });
 
+for (const theme of ["light", "dark"] as const) {
+  test(`mobile menu has an opaque surface that covers its links (${theme})`, async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "Mobile navigation only renders below md");
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await page.addInitScript((mode) => {
+      window.localStorage.setItem("henry-theme", mode);
+    }, theme);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Open menu" }).click();
+    const navigation = page.getByRole("navigation", { name: "Mobile" });
+    await expect(navigation).toBeVisible();
+
+    const surface = await page.locator("header.site-nav").evaluate((header) => {
+      const nav = document.querySelector("#mobile-nav");
+      if (!nav) throw new Error("mobile navigation not found");
+      const canvas = document.createElement("canvas");
+      canvas.width = 1;
+      canvas.height = 1;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("2d canvas unavailable");
+      context.fillStyle = getComputedStyle(header).backgroundColor;
+      context.fillRect(0, 0, 1, 1);
+      const headerRect = header.getBoundingClientRect();
+      const navRect = nav.getBoundingClientRect();
+      return {
+        alpha: context.getImageData(0, 0, 1, 1).data[3],
+        headerBottom: headerRect.bottom,
+        navBottom: navRect.bottom,
+      };
+    });
+    expect(surface.alpha, "the open menu must not let page content show through").toBe(255);
+    expect(surface.navBottom).toBeLessThanOrEqual(surface.headerBottom + 1);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(1);
+
+    const scan = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(
+      scan.violations.filter((violation) => BLOCKING.has(violation.impact ?? "")),
+    ).toEqual([]);
+  });
+}
+
 test("mobile menu closes with Escape and returns focus", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "Mobile navigation only renders below md");
 
@@ -316,4 +662,43 @@ test("the hydrated page's structured data agrees with the crawler-visible HTML",
       staticGraph,
     );
   }
+});
+
+/*
+ * The wide data tables overflow narrow viewports. A scrollable wrapper that
+ * no key can reach locks keyboard users out of its right-hand columns
+ * (WCAG 2.1.1), so each wrapper is a focusable, named region: focus lands on
+ * it and the arrow keys scroll it. These assertions guard that contract on
+ * all three tables, at a width where every one of them overflows.
+ */
+test("wide data tables are focusable named regions that the arrow keys scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 480, height: 900 });
+
+  const expectKeyboardScrollable = async (name: string, path: string) => {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    const region = page.getByRole("region", { name, exact: true });
+    await expect(region, `${path}: no region named "${name}"`).toBeVisible();
+    await region.focus();
+    await expect(region).toBeFocused();
+    const before = await region.evaluate((el) => el.scrollLeft);
+    await page.keyboard.press("ArrowRight");
+    await expect
+      .poll(() => region.evaluate((el) => el.scrollLeft))
+      .toBeGreaterThan(before);
+  };
+
+  await expectKeyboardScrollable("Project comparison table", "/compare");
+  await expectKeyboardScrollable("Case-study shape table", "/analytics#complexity");
+  await expectKeyboardScrollable("Evidence review table", "/analytics#review");
+
+  // axe's own keyboard rule for scrollable regions agrees on the worst case.
+  await page.goto("/compare");
+  await page.waitForLoadState("networkidle");
+  const scan = await new AxeBuilder({ page })
+    .withRules(["scrollable-region-focusable"])
+    .analyze();
+  expect(scan.violations.map((violation) => violation.id)).toEqual([]);
 });

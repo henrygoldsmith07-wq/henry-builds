@@ -16,6 +16,7 @@ const analyticsTabs = [
   "Challenge Simulator",
   "Risk signals",
   "Evidence review",
+  "Claims Ledger",
 ];
 
 test("every analytics tab renders without a page error", async ({ page }) => {
@@ -121,7 +122,7 @@ test("analytics tabs support arrow, Home and End keys with a roving tabindex", a
   const tab = (name: string) => page.getByRole("tab", { name });
   const overview = tab("Overview");
   const resume = tab("Resume Matcher");
-  const review = tab("Evidence review");
+  const last = tab("Claims Ledger");
   const risk = tab("Risk signals");
 
   await overview.focus();
@@ -132,8 +133,8 @@ test("analytics tabs support arrow, Home and End keys with a roving tabindex", a
   await expect(resume).toBeFocused();
 
   await page.keyboard.press("End");
-  await expect(review).toHaveAttribute("aria-selected", "true");
-  await expect(review).toBeFocused();
+  await expect(last).toHaveAttribute("aria-selected", "true");
+  await expect(last).toBeFocused();
 
   await page.keyboard.press("Home");
   await expect(overview).toHaveAttribute("aria-selected", "true");
@@ -141,11 +142,11 @@ test("analytics tabs support arrow, Home and End keys with a roving tabindex", a
 
   // From the first tab, ArrowLeft wraps to the last rather than doing nothing.
   await page.keyboard.press("ArrowLeft");
-  await expect(review).toHaveAttribute("aria-selected", "true");
-  await expect(review).toBeFocused();
+  await expect(last).toHaveAttribute("aria-selected", "true");
+  await expect(last).toBeFocused();
 
   // Only the selected tab is in the tab order; the rest are reachable by arrow.
-  await expect(review).toHaveAttribute("tabindex", "0");
+  await expect(last).toHaveAttribute("tabindex", "0");
   await expect(overview).toHaveAttribute("tabindex", "-1");
   await expect(resume).toHaveAttribute("tabindex", "-1");
   await expect(risk).toHaveAttribute("tabindex", "-1");

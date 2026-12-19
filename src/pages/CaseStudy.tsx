@@ -1,7 +1,9 @@
-import { ArrowLeft, ArrowRight, Cpu, ExternalLink, Github, Minus, Plus, TriangleAlert, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Cpu, ExternalLink, Github, Link2, Minus, Plus, TriangleAlert, Users } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ArchitectureDiagram } from "@/components/portfolio/ArchitectureDiagram";
 import { BenchmarkChart } from "@/components/portfolio/BenchmarkChart";
+import { CaseStudyToc } from "@/components/portfolio/CaseStudyToc";
 import {
   ClaimItem,
   EvidenceProjectContext,
@@ -78,6 +80,60 @@ function DemonstratesColumn({
   );
 }
 
+/**
+ * Copy a link to this section of the case study. Long reference pages and
+ * published knowledge bases put a small copy-link control beside each heading:
+ * it gives a sharable URL without moving the reader or relying on the address
+ * bar. We adapt that behaviour with our own icon and status wording. A failed
+ * clipboard write says so plainly rather than pretending it worked.
+ */
+function SectionCopyButton({ id, title }: { id: string; title: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+
+  useEffect(() => {
+    if (state === "idle") return;
+    const timer = window.setTimeout(() => setState("idle"), 1800);
+    return () => window.clearTimeout(timer);
+  }, [state]);
+
+  async function copy() {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(
+        `${window.location.origin}${window.location.pathname}#${id}`,
+      );
+      setState("copied");
+    } catch {
+      setState("failed");
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="section-anchor-copy"
+        onClick={copy}
+        aria-label={`Copy link to section: ${title}`}
+        title={`Copy link to section: ${title}`}
+      >
+        {state === "copied" ? (
+          <Check className="size-4" aria-hidden="true" />
+        ) : (
+          <Link2 className="size-4" aria-hidden="true" />
+        )}
+      </button>
+      <span className="sr-only" role="status" aria-live="polite">
+        {state === "copied"
+          ? "Link copied"
+          : state === "failed"
+            ? "Copy failed — use the address bar to copy the link"
+            : ""}
+      </span>
+    </>
+  );
+}
+
 function Section({
   number,
   title,
@@ -96,6 +152,7 @@ function Section({
           {number}
         </span>
         <h2 className="text-xl font-semibold tracking-[-0.03em]">{title}</h2>
+        {id && <SectionCopyButton id={id} title={title} />}
       </div>
       <div className="case-section-body">{children}</div>
     </section>
@@ -310,7 +367,11 @@ export default function CaseStudy() {
             </section>
           )}
 
-          <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12">
+          <div className="mx-auto grid max-w-[1380px] gap-x-12 px-5 sm:px-8 lg:px-12 xl:grid-cols-[210px_minmax(0,1fr)]">
+            {/* Sticky only on wide viewports; below xl the section-label rail
+                inside each section is the only navigation affordance. */}
+            <CaseStudyToc slug={project.slug} />
+            <div className="min-w-0">
             {/* ---- verification strip: where the source sits, what is deployed,
                    when CI last went green, when the claims were last checked -- */}
             <SourceVerificationRow
@@ -779,6 +840,7 @@ export default function CaseStudy() {
             
             {/* ---- similar projects --------------------------------------- */}
             <SimilarCapabilities currentProject={project} maxResults={3} number={nextSection()} />
+            </div>
           </div>
         </article>
         </EvidenceProjectContext.Provider>

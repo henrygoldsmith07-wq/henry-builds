@@ -486,7 +486,16 @@ export default function Compare() {
             Scroll the table sideways to see all eight columns. The project name
             stays pinned to the left.
           </p>
-          <div className="mb-4 overflow-x-auto">
+          {/* 64rem of table overflows narrow viewports. A scrollable wrapper no
+              key can reach locks keyboard users out of the right-hand columns
+              (WCAG 2.1.1), so it is a focusable, named region and the arrow
+              keys scroll it — the same pattern as the inquiry brief pre. */}
+          <div
+            className="mb-4 overflow-x-auto"
+            tabIndex={0}
+            role="region"
+            aria-label="Project comparison table"
+          >
             <table className="w-full min-w-[64rem] border-collapse text-left text-sm">
               <caption className="sr-only">
                 Every published project compared by stage, source state, CI health, evidence

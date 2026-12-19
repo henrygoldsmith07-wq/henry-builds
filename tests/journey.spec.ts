@@ -26,15 +26,23 @@ test("shared project URL opens the real case study and its primary links resolve
 
   // The case study must be about the project named by the URL, using the
   // registry material rather than generic filler.
-  await expect(page.getByText(/what i built/i).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /what i built/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /what this cannot yet claim/i })).toBeVisible();
 
-  // Every in-page "what I built" link must be a real same-page anchor, not a
-  // React Router path navigation that would silently leave the case study.
-  const builtLink = page.getByRole("link", { name: "what I built" });
-  await expect(builtLink).toHaveCount(1);
-  await expect(builtLink).toHaveAttribute("href", "#authorship");
-  await builtLink.click();
+  // Every visible in-page "what I built" link must be a real same-page anchor,
+  // not a React Router path navigation that would silently leave the case
+  // study. The contents rail adds another such link on wide screens, so assert
+  // the destination of all of them rather than assuming a single link.
+  const builtLinks = page
+    .getByRole("link", { name: "what I built" })
+    .filter({ visible: true });
+  await expect(builtLinks.first()).toBeVisible();
+  const builtHrefs = await builtLinks.evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute("href")),
+  );
+  expect(builtHrefs.length).toBeGreaterThan(0);
+  expect(new Set(builtHrefs)).toEqual(new Set(["#authorship"]));
+  await builtLinks.first().click();
   await expect(page).toHaveURL(new RegExp(`/projects/${SLUG}#authorship$`));
   await expect(page.locator("#authorship")).toBeVisible();
 
@@ -76,6 +84,11 @@ test("the project list links into a real case study and the mobile menu reaches 
   await expect(projectLink).toBeVisible();
   await projectLink.click();
   await expect(page).toHaveURL(new RegExp(`/projects/${SLUG}$`));
+  // Each page mounts its own header, and the URL changes before the lazy case
+  // study has settled. Load the destination directly for the menu half so the
+  // menu cannot belong to the outgoing header and detach mid-interaction.
+  await page.goto(`/projects/${SLUG}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
   // On a narrow screen the header nav is collapsed: the only way to contact
   // is through the menu, which must open, navigate and close again.
@@ -87,7 +100,14 @@ test("the project list links into a real case study and the mobile menu reaches 
   await expect(menu).toBeVisible();
   const menuContact = menu.getByRole("link", { name: "Contact" });
   await expect(menuContact).toHaveAttribute("href", "/#contact");
-  await menuContact.click();
+  // The link's own click closes the menu and detaches the node. Resolve and
+  // click it in one browser-side evaluation so no later locator resolution
+  // can race that React re-render.
+  await menu.evaluate((nav) => {
+    const link = nav.querySelector<HTMLAnchorElement>('a[href="/#contact"]');
+    if (!link) throw new Error("Contact link missing from the mobile menu");
+    link.click();
+  });
 
   await expect(page).toHaveURL(/\/#contact$/);
   await expect(page.locator("#contact")).toBeVisible();

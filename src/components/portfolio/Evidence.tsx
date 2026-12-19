@@ -61,6 +61,10 @@ export function EvidenceChip({ item }: { item: Evidence }) {
     : (item.href ?? item.src ?? (item.path ? `${MONOREPO_BASE}/blob/main/${item.path}` : undefined));
   const privateSource = useContext(PrivateSourceContext);
   const label = `${evidenceNoun[item.kind]}: ${item.label}${privateSource ? " (private source)" : ""}`;
+  // The chip is a target="_blank" link. Say so in its accessible name: a
+  // keyboard or screen-reader user needs to know that activating it opens a
+  // second tab, and that the case study stays put behind it.
+  const linkLabel = `${label} — opens in a new tab`;
 
   if (!href) {
     return (
@@ -78,8 +82,12 @@ export function EvidenceChip({ item }: { item: Evidence }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={label}
-      title={privateSource ? `${label} — sign in to GitHub to view it` : undefined}
+      aria-label={linkLabel}
+      title={
+        privateSource
+          ? `${label} — sign in to GitHub to view it; opens in a new tab`
+          : "Opens in a new tab"
+      }
     >
       <Icon className="size-3" aria-hidden="true" />
       {item.label}

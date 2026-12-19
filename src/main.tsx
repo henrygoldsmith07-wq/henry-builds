@@ -192,37 +192,51 @@ function ScrollManager() {
     }
 
     const targetId = decodeURIComponent(location.hash.slice(1));
+    let timer = 0;
     const scrollToTarget = () => {
-      const target = document.getElementById(targetId);
-      if (!target) return false;
+      if (!document.getElementById(targetId)) return false;
 
-      // The site header is fixed. Give fragment targets enough scroll margin
-      // to remain visible below it instead of hiding their first line behind
-      // the navigation after scrollIntoView aligns them with the viewport top.
-      const header = document.querySelector<HTMLElement>(".site-nav");
-      const headerHeight = header?.getBoundingClientRect().height ?? 0;
-      target.style.scrollMarginTop = `${headerHeight + 16}px`;
-      const reduceMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-      target.scrollIntoView({
-        behavior: reduceMotion ? "auto" : "smooth",
-        block: "start",
-      });
+      // A lazy route can still be committing DOM changes when the target first
+      // appears. Scrolling at that instant measures a temporary layout; a
+      // smooth scroll then chases the target as the page settles and can end
+      // up at the footer instead of the section. Wait one short turn for the
+      // final layout, then scroll to the current element with that id.
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const target = document.getElementById(targetId);
+        if (!target) return;
+
+        // The site header is fixed. Give fragment targets enough scroll margin
+        // to remain visible below it instead of hiding their first line behind
+        // the navigation after scrollIntoView aligns them with the viewport top.
+        const header = document.querySelector<HTMLElement>(".site-nav");
+        const headerHeight = header?.getBoundingClientRect().height ?? 0;
+        target.style.scrollMarginTop = `${headerHeight + 16}px`;
+        const reduceMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        target.scrollIntoView({
+          behavior: reduceMotion ? "auto" : "smooth",
+          block: "start",
+        });
+      }, 120);
       return true;
     };
 
     // Route components are lazy-loaded. On a cross-page hash navigation the
     // destination section may not exist on the first effect, so wait for the
     // Suspense boundary to mount it instead of silently falling back to the top.
-    if (scrollToTarget()) return;
+    if (scrollToTarget()) return () => window.clearTimeout(timer);
 
     const observer = new MutationObserver(() => {
       if (scrollToTarget()) observer.disconnect();
     });
     observer.observe(document.body, { childList: true, subtree: true });
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
   }, [location.pathname, location.hash]);
 
   return null;

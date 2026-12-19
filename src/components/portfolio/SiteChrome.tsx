@@ -2,6 +2,8 @@ import { ArrowUpRight, Menu, Moon, Sun, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { profile } from "@/data/profile";
+import { sitePages } from "@/lib/site-search";
+import { SiteSearch } from "@/components/portfolio/SiteSearch";
 
 const STORAGE_KEY = "henry-theme";
 
@@ -41,15 +43,9 @@ export function useTheme() {
   return { isDark, toggle: () => setIsDark((current) => !current) };
 }
 
-const navItems = [
-  { label: "Work", to: "/projects" },
-  { label: "Compare", to: "/compare" },
-  { label: "Build log", to: "/build-log" },
-  { label: "Evidence", to: "/analytics" },
-  { label: "About", to: "/#about" },
-  { label: "Approach", to: "/#approach" },
-  { label: "Contact", to: "/#contact" },
-];
+// The header and the search index share one list of destinations so a page
+// added to navigation is discoverable by both routes at once.
+const navItems = sitePages.filter((page) => page.to !== "/");
 
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -102,7 +98,9 @@ export function SiteHeader() {
   }, [menuOpen]);
 
   return (
-    <header className={`site-nav ${scrolled ? "site-nav-scrolled" : ""}`}>
+    <header
+      className={`site-nav ${scrolled ? "site-nav-scrolled" : ""} ${menuOpen ? "site-nav-open" : ""}`}
+    >
       <a href="#main" className="skip-link">
         Skip to main content
       </a>
@@ -131,6 +129,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <SiteSearch />
           <button
             type="button"
             className="theme-toggle"

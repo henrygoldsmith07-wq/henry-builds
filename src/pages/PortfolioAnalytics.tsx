@@ -1,4 +1,4 @@
-import { ArrowRight, BarChart3, Briefcase, Calendar, CheckCircle2, FileText, Globe, GitBranch, Grid, Hash, LayoutTemplate, ShieldAlert, ShieldCheck, TrendingUp } from "lucide-react";
+import { ArrowRight, BarChart3, BookOpen, Briefcase, Calendar, CheckCircle2, FileText, Globe, GitBranch, Grid, Hash, LayoutTemplate, ShieldAlert, ShieldCheck, TrendingUp } from "lucide-react";
 import { Link } from "react-router";
 import { SiteFooter, SiteHeader } from "@/components/portfolio/SiteChrome";
 import { SiteMetadata } from "@/components/portfolio/SiteMetadata";
@@ -13,6 +13,7 @@ const CapabilityEvolutionTimeline = lazy(() => import("@/components/portfolio/Ca
 const InteractivePortfolioSimulator = lazy(() => import("@/components/portfolio/InteractivePortfolioSimulator").then((m) => ({ default: m.InteractivePortfolioSimulator })));
 const RiskSignals = lazy(() => import("@/components/portfolio/RiskSignals").then((m) => ({ default: m.RiskSignals })));
 const EvidenceReview = lazy(() => import("@/components/portfolio/EvidenceReview").then((m) => ({ default: m.EvidenceReview })));
+const LedgerClaims = lazy(() => import("@/components/portfolio/LedgerClaims").then((m) => ({ default: m.LedgerClaims })));
 import { projects, demonstratesOf } from "@/data/registry";
 import { stageOrder, type Stage } from "@/data/registry/schema";
 import { lazy, Suspense, useState, useEffect, type KeyboardEvent } from "react";
@@ -42,7 +43,8 @@ type AnalyticsTab =
   | "evolution"
   | "simulator"
   | "risk"
-  | "review";
+  | "review"
+  | "ledger";
 
 // Tab order drives both the roving tabindex and arrow-key navigation.
 const tabIds: AnalyticsTab[] = [
@@ -55,6 +57,7 @@ const tabIds: AnalyticsTab[] = [
   "simulator",
   "risk",
   "review",
+  "ledger",
 ];
 
 function isAnalyticsTab(id: string): id is AnalyticsTab {
@@ -494,6 +497,7 @@ export default function PortfolioAnalytics() {
                 { id: "simulator", label: "Challenge Simulator", icon: LayoutTemplate },
                 { id: "risk", label: "Risk signals", icon: ShieldAlert },
                 { id: "review", label: "Evidence review", icon: ShieldCheck },
+                { id: "ledger", label: "Claims Ledger", icon: BookOpen },
               ].map(({ id, label, icon: Icon }, index) => (
                 <button
                   key={id}
@@ -562,7 +566,7 @@ export default function PortfolioAnalytics() {
                   {index === 0 && (
                     <span className="absolute left-0 top-0 h-2 w-2 border-l border-t border-purple-500/30" />
                   )}
-                  {index === 8 && (
+                  {index === tabIds.length - 1 && (
                     <span className="absolute right-0 top-0 h-2 w-2 border-r border-t border-purple-500/30" />
                   )}
                 </button>
@@ -708,6 +712,12 @@ export default function PortfolioAnalytics() {
                       description: "Facts that need attention, with no invented score",
                       link: "#risk",
                       icon: ShieldAlert,
+                    },
+                    {
+                      title: "Claims Ledger",
+                      description: "Every imported graded claim, its sample size and its limits",
+                      link: "#ledger",
+                      icon: BookOpen,
                     },
                     {
                       title: "All projects",
@@ -959,6 +969,12 @@ export default function PortfolioAnalytics() {
             {activeTab === "review" && (
               <div className="max-w-6xl">
                 <EvidenceReview />
+              </div>
+            )}
+
+            {activeTab === "ledger" && (
+              <div className="max-w-6xl">
+                <LedgerClaims />
               </div>
             )}
           </Suspense>

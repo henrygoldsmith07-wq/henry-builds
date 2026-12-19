@@ -92,7 +92,7 @@
         "evidence": [
           {
             "kind": "doc",
-            "label": "Improvement log — Forq recommender audit",
+            "label": "Historical monorepo improvement log — Forq recommender audit",
             "href": "https://github.com/henrygoldsmith07-wq/Claude-Code/blob/main/IMPROVEMENT_LOG.md",
             "path": "IMPROVEMENT_LOG.md"
           }
@@ -106,7 +106,7 @@
         "evidence": [
           {
             "kind": "doc",
-            "label": "IMPROVEMENT_LOG.md — validation",
+            "label": "Historical monorepo IMPROVEMENT_LOG.md — validation",
             "href": "https://github.com/henrygoldsmith07-wq/Claude-Code/blob/main/IMPROVEMENT_LOG.md",
             "path": "IMPROVEMENT_LOG.md"
           },

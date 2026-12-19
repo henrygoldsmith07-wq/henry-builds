@@ -374,7 +374,7 @@ export default function Landing() {
                 </p>
                 
                 {/* Smart contact form toggle */}
-                <div className="mt-8 max-w-xl">
+                <div className="mt-8 max-w-xl contact-form-card">
                   <ContactIntelligence />
                 </div>
               </div>

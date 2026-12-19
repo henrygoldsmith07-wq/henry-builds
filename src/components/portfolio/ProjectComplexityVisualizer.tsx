@@ -81,7 +81,14 @@ export function ProjectComplexityVisualizer() {
         </dl>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-border">
+      {/* min-w-[860px] overflows narrow viewports; a focusable, named region
+          so keyboard users can scroll it sideways (WCAG 2.1.1). */}
+      <div
+        className="overflow-x-auto rounded-2xl border border-border"
+        tabIndex={0}
+        role="region"
+        aria-label="Case-study shape table"
+      >
         <table className="w-full min-w-[860px] text-left text-sm">
           <thead className="border-b border-border bg-foreground/5 text-xs uppercase tracking-wider text-muted-foreground">
             <tr>
