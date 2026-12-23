@@ -702,3 +702,27 @@ test("wide data tables are focusable named regions that the arrow keys scroll", 
     .analyze();
   expect(scan.violations.map((violation) => violation.id)).toEqual([]);
 });
+
+/*
+ * The shop window: a visitor who wants to buy a website needs the offer, the
+ * price and a way to start a conversation on the landing page. This guards the
+ * section against being dropped in a refactor and checks its CTA lands on the
+ * contact section.
+ */
+test("the Work with me offer states its price and deliverables and its CTA reaches contact", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+
+  const offer = page.locator("#work-with-me");
+  await expect(offer).toBeVisible();
+  await expect(offer.getByRole("heading", { level: 2 })).toContainText(/website/i);
+  await expect(offer.getByText("£250", { exact: true })).toBeVisible();
+  await expect(offer.getByRole("definition").filter({ hasText: /^7 days$/ })).toBeVisible();
+  await expect(offer.getByRole("heading", { level: 3 })).toHaveCount(4);
+
+  await offer.getByRole("button", { name: /Talk about your business/i }).click();
+  await expect(page.locator("#contact")).toBeInViewport();
+});

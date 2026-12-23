@@ -350,10 +350,66 @@ export default function Landing() {
           )}
         </section>
 
+        {/* ---- work with me ------------------------------------------------ */}
+        <section id="work-with-me" className="section-shell border-t border-border">
+          <div className="section-grid">
+            <div>
+              <SectionLabel number="05">Work with me</SectionLabel>
+              <h2 className="section-title">
+                {profile.offer.title}
+                <br />
+                <span className="text-muted-foreground">{profile.offer.titleMuted}</span>
+                <span className="accent-dot">.</span>
+              </h2>
+              <p className="mt-7 max-w-md text-sm leading-6 text-muted-foreground">
+                {profile.offer.intro}
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <button type="button" className="button-primary" onClick={() => scrollTo("contact")}>
+                  Talk about your business <ArrowDown className="size-4" aria-hidden="true" />
+                </button>
+                <Link to="/projects" className="button-secondary">
+                  See how I build
+                </Link>
+              </div>
+            </div>
+            <div className="section-copy">
+              <div className="grid gap-px border border-border bg-border sm:grid-cols-2">
+                {profile.offer.deliverables.map((item) => (
+                  <div key={item.title} className="bg-background p-7">
+                    <h3 className="text-lg font-semibold tracking-[-0.03em]">{item.title}</h3>
+                    <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                      {item.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <dl className="mt-8 grid gap-px border border-border bg-border sm:grid-cols-2">
+                {profile.offer.terms.map((term) => (
+                  <div key={term.label} className="bg-background p-6">
+                    <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      {term.label}
+                    </dt>
+                    <dd className="mt-2 text-2xl font-semibold tracking-[-0.04em]">
+                      {term.value}
+                    </dd>
+                    <dd className="mt-2 text-sm leading-6 text-muted-foreground">{term.note}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              <p className="mt-5 text-xs leading-5 text-muted-foreground">
+                {profile.offer.notIncluded}
+              </p>
+            </div>
+          </div>
+        </section>
+
         {/* ---- contact ----------------------------------------------------- */}
         <section id="contact" className="contact-section border-t border-border">
           <div className="mx-auto max-w-[1380px] px-5 py-28 sm:px-8 lg:px-12 lg:py-40">
-            <SectionLabel number="05">Contact</SectionLabel>
+            <SectionLabel number="06">Contact</SectionLabel>
             <div className="flex flex-col justify-between gap-12 lg:flex-row lg:items-end">
               <div>
                 <h2 className="section-title max-w-3xl">
@@ -364,6 +420,14 @@ export default function Landing() {
                   Every claim on this site points at something checkable, and each case
                   study says plainly what it does <em>not</em> establish. If a claim here
                   does not hold up against the evidence behind it, I would rather know.
+                </p>
+                <p className="mt-4 max-w-md text-sm leading-6 text-muted-foreground">
+                  For a website for your business: say what the business is and what you
+                  need. The founding rate and what is included are in{" "}
+                  <a href="#work-with-me" className="underline underline-offset-4">
+                    Work with me
+                  </a>{" "}
+                  above.
                 </p>
                 <p className="mt-4 max-w-md text-xs leading-5 text-muted-foreground">
                   A note on access: the repositories behind these projects are private,
