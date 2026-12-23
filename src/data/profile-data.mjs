@@ -134,6 +134,69 @@ export const profileData = {
   ],
 
   /**
+   * The productised offer for local businesses.
+   *
+   * Every deliverable, price and term below is copied from the money fleet's
+   * websites-local sector kit (Shared/ai-money/sectors/websites-local/OFFER.md,
+   * 23 Dec 2026) — The Websmith Fix. Nothing here is invented: the founding
+   * rate, the 7-day timeline and the exclusions are the offer file's own
+   * wording. It is a founding draft, so the section is published only once
+   * Henry approves the offer; the PR that added it says so.
+   */
+  offer: {
+    title: "A website for",
+    titleMuted: "your business",
+    intro:
+      "For Cardiff businesses with no website — or a Google \"website\" button that goes to Facebook, Instagram, a Blogspot or a dead link. One business at a time, built from your real details and reviews: no invented facts, no stock photos, no fake testimonials.",
+    deliverables: [
+      {
+        title: "One-page mobile site",
+        description:
+          "A single file with your name, address, phone, hours, what you do, real review quotes, a map link and one clear action. Zero JavaScript, no stock images. Yours to host for free, or hosted on a free tier once you approve launch.",
+      },
+      {
+        title: "Google Business Profile rewrite",
+        description:
+          "Done with you, on your own Google account: name, category, address, phone, hours, a 750-character description, services, website link and a photo checklist. You stay in control of your Google account.",
+      },
+      {
+        title: "Three review replies in your voice",
+        description:
+          "Written from your real public reviews, each under 50 words, plus a one-page rule card for 1–2 star reviews. You approve every word before anything is posted.",
+      },
+      {
+        title: "15-minute handover",
+        description:
+          "A walkthrough in person or on the phone, and a one-page \"what changed\" sheet listing every change and where each fact came from.",
+      },
+    ],
+    terms: [
+      {
+        label: "Fixed price",
+        value: "£250",
+        note: "£125 to start, £125 on handover. Founding rate for the first three Cardiff businesses, in exchange for a short testimonial and permission to show the finished work.",
+      },
+      {
+        label: "After the first three",
+        value: "£350",
+        note: "The standard rate once three live sites carry testimonials.",
+      },
+      {
+        label: "Keep-it-fresh, optional",
+        value: "£39/month",
+        note: "Four review replies, one Google post, and hours or holiday updates. Cancel anytime.",
+      },
+      {
+        label: "Delivered in",
+        value: "7 days",
+        note: "From the deposit: Day 1 call, listing and replies by Day 3, site by Day 5, handover on Day 7.",
+      },
+    ],
+    notIncluded:
+      "Not included: paid ads, photography, video or social media management; posting as your business or logging into your Google account; a booking system (the site links to the one you already use); domain or hosting fees — free hosting is included, and a custom domain is optional and paid by you.",
+  },
+
+  /**
    * Contact and the CV link.
    *
    * Fields that are not populated are left as empty strings rather than filled
