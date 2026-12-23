@@ -146,6 +146,8 @@ export const profileData = {
   offer: {
     title: "A website in",
     titleMuted: "7 days",
+    heroLine:
+      "For Cardiff businesses: a one-page website, live in 7 days — £250 fixed.",
     intro:
       "For Cardiff businesses with no website — or a Google \"website\" button that goes to Facebook, Instagram, a Blogspot or a dead link. One business at a time, built from your real details and reviews: no invented facts, no stock photos, no fake testimonials.",
     deliverables: [
