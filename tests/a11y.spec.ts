@@ -720,7 +720,7 @@ test("the Work with me offer states its price and deliverables and its CTA reach
   await expect(offer).toBeVisible();
   await expect(offer.getByRole("heading", { level: 2 })).toContainText(/website/i);
   await expect(offer.getByText("£250", { exact: true })).toBeVisible();
-  await expect(offer.getByText("7 days", { exact: true })).toBeVisible();
+  await expect(offer.getByRole("definition").filter({ hasText: /^7 days$/ })).toBeVisible();
   await expect(offer.getByRole("heading", { level: 3 })).toHaveCount(4);
 
   await offer.getByRole("button", { name: /Talk about your business/i }).click();
