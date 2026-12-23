@@ -29,19 +29,39 @@ function script(...segments) {
   return path.join(repoRoot, ...segments);
 }
 
-async function runNode(cwd, scriptPath, env = {}, args = []) {
+/**
+ * Per-subprocess timeout. Generators run against the real registry and two
+ * checks hit the network, so a loaded machine can take far longer than the
+ * original 30s allowance for a single scenario; that limit turned slow
+ * machines into false failures. Override with EVIDENCE_TEST_TIMEOUT_MS.
+ */
+const DEFAULT_TIMEOUT_MS = 120_000;
+const TIMEOUT_MS = (() => {
+  const override = Number(process.env.EVIDENCE_TEST_TIMEOUT_MS);
+  return Number.isFinite(override) && override > 0 ? override : DEFAULT_TIMEOUT_MS;
+})();
+
+async function runNode(cwd, scriptPath, env = {}, args = [], timeoutMs = TIMEOUT_MS) {
   try {
     const { stdout, stderr } = await execFileAsync(process.execPath, [scriptPath, ...args], {
       cwd,
       env: { ...process.env, ...env },
-      timeout: 30_000,
+      timeout: timeoutMs,
     });
-    return { code: 0, stdout, stderr };
+    return { code: 0, stdout, stderr, timedOut: false };
   } catch (error) {
+    // execFile sets `killed` (and, on newer Node, `timedOut`) when the timeout
+    // fired; a plain non-zero exit leaves both false. Without this branch a
+    // timeout was reported as "exited 1" with no hint of what happened.
+    const timedOut = Boolean(error.timedOut) || Boolean(error.killed);
+    const stderr = timedOut
+      ? `${error.stderr ?? ""}${error.stderr ? "\n" : ""}${path.basename(scriptPath)} timed out after ${timeoutMs}ms (set EVIDENCE_TEST_TIMEOUT_MS to raise the limit)`
+      : (error.stderr ?? String(error.message));
     return {
       code: error.code ?? 1,
       stdout: error.stdout ?? "",
-      stderr: error.stderr ?? String(error.message),
+      stderr,
+      timedOut,
     };
   }
 }
@@ -1036,6 +1056,23 @@ function ensureDistTemplate() {
   );
 }
 
+/**
+ * `build-build-log.mjs` stamps `generatedAt` on every run, so executing it in
+ * the repository would dirty a tracked file (`registry/build-log.json`) every
+ * time the suite runs. Copy the real case studies into a scratch directory and
+ * run it there: the registry content is still the real one, and the working
+ * tree stays clean.
+ */
+function copyRealCaseStudies() {
+  const dir = tempDir("real-registry");
+  fs.cpSync(
+    path.join(repoRoot, "registry", "case-studies"),
+    path.join(dir, "registry", "case-studies"),
+    { recursive: true },
+  );
+  return dir;
+}
+
 for (const script of [
   ["generate-sitemap", "scripts/generate-sitemap.mjs"],
   ["generate-route-html", "scripts/generate-route-html.mjs"],
@@ -1046,7 +1083,8 @@ for (const script of [
   const [name, relative] = script;
   test(`${name} runs to completion against the real registry`, async () => {
     ensureDistTemplate();
-    const { code, stdout, stderr } = await runNode(repoRoot, relative);
+    const cwd = name === "build-build-log" ? copyRealCaseStudies() : repoRoot;
+    const { code, stdout, stderr } = await runNode(cwd, path.join(repoRoot, relative));
     if (code !== 0) {
       throw new Error(
         `${relative} exited ${code}\n${stderr.split("\n").slice(-8).join("\n")}`,
@@ -1054,6 +1092,16 @@ for (const script of [
     }
     if (/TypeError|ReferenceError|is not a function|Cannot read properties/.test(stdout + stderr)) {
       throw new Error(`${relative} printed an engine error:\n${stderr.split("\n").slice(-6).join("\n")}`);
+    }
+    if (name === "build-build-log") {
+      const out = path.join(cwd, "registry", "build-log.json");
+      if (!fs.existsSync(out)) {
+        throw new Error("build-build-log did not write registry/build-log.json");
+      }
+      const parsed = JSON.parse(fs.readFileSync(out, "utf8"));
+      if (!Array.isArray(parsed.entries) || parsed.entries.length === 0) {
+        throw new Error("build-build-log wrote no entries for the real registry");
+      }
     }
   });
 }
@@ -1840,6 +1888,34 @@ test("generate-og removes cards for projects that are no longer published", asyn
       throw new Error(`route card ${required} missing: ${remaining.join(", ")}`);
     }
   }
+});
+
+// --- harness behaviour -------------------------------------------------------
+
+/**
+ * A timeout used to be indistinguishable from a failing scenario: `runNode`
+ * returned exit code 1 and the generic "Command failed" message, so a slow
+ * machine looked like a broken gate. Pin both halves: a timed-out subprocess is
+ * reported as a timeout with the limit named, and an ordinary non-zero exit is
+ * not mislabelled as one.
+ */
+test("runNode reports a timeout distinctly from a non-zero exit", async () => {
+  const dir = tempDir("harness-timeout");
+  const sleeper = path.join(dir, "sleep.mjs");
+  fs.writeFileSync(sleeper, "setTimeout(() => {}, 10_000);\n");
+  const timedOut = await runNode(dir, sleeper, {}, [], 150);
+  if (!timedOut.timedOut) {
+    throw new Error(`expected timedOut=true, got ${JSON.stringify(timedOut)}`);
+  }
+  if (!/timed out after 150ms/.test(timedOut.stderr)) {
+    throw new Error(`timeout message missing:\n${timedOut.stderr}`);
+  }
+
+  const failing = path.join(dir, "fail.mjs");
+  fs.writeFileSync(failing, "process.exit(3);\n");
+  const failed = await runNode(dir, failing);
+  if (failed.timedOut) throw new Error("a non-zero exit was reported as a timeout");
+  if (failed.code !== 3) throw new Error(`expected exit 3, got ${failed.code}`);
 });
 
 // --- runner ------------------------------------------------------------------
