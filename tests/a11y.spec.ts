@@ -718,7 +718,7 @@ test("the Work with me offer states its price and deliverables and its CTA reach
 
   const offer = page.locator("#work-with-me");
   await expect(offer).toBeVisible();
-  await expect(offer.getByRole("heading", { level: 2 })).toContainText(/your business/i);
+  await expect(offer.getByRole("heading", { level: 2 })).toContainText(/website/i);
   await expect(offer.getByText("£250", { exact: true })).toBeVisible();
   await expect(offer.getByText("7 days", { exact: true })).toBeVisible();
   await expect(offer.getByRole("heading", { level: 3 })).toHaveCount(4);

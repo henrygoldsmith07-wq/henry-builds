@@ -144,8 +144,8 @@ export const profileData = {
    * Henry approves the offer; the PR that added it says so.
    */
   offer: {
-    title: "A website for",
-    titleMuted: "your business",
+    title: "A website in",
+    titleMuted: "7 days",
     intro:
       "For Cardiff businesses with no website — or a Google \"website\" button that goes to Facebook, Instagram, a Blogspot or a dead link. One business at a time, built from your real details and reviews: no invented facts, no stock photos, no fake testimonials.",
     deliverables: [
