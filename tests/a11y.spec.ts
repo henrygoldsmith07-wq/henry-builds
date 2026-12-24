@@ -747,3 +747,46 @@ test("the hero states the local-business offer and jumps to it", async ({ page }
   await hero.getByRole("button", { name: /Work with me/i }).click();
   await expect(page.locator("#work-with-me")).toBeInViewport();
 });
+
+/*
+ * Unslop UI rules (DESIGN_RULES.md): the analytics overview is the site's
+ * editorial layout, not a gradient/purple dashboard. This guards the rewrite
+ * against a regression back to decorative gradients, glows or purple accents,
+ * and checks the stage labels stay plain text rather than pills on every row.
+ */
+test("the analytics overview stays plain: no gradient or purple decoration, stage labels are text", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/analytics");
+  await page.waitForLoadState("networkidle");
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "At a glance" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Explore" })).toBeVisible();
+
+  const decorative = await page
+    .locator(
+      "main [class*='bg-gradient'], main [class*='purple-'], main [class*='from-blue-'], main [class*='via-purple']",
+    )
+    .count();
+  expect(decorative).toBe(0);
+
+  // The overview links are full-row targets: each card is one link.
+  const explore = page.locator("main ul li a");
+  await expect(explore.first()).toBeVisible();
+  const cardBox = await explore.first().boundingBox();
+  const listBox = await explore.first().locator("..").boundingBox();
+  expect(cardBox?.width).toBeGreaterThan((listBox?.width ?? 0) * 0.9);
+
+  await page.goto("/projects");
+  await page.waitForLoadState("networkidle");
+  const badge = page.locator(".stage-badge").first();
+  await expect(badge).toBeVisible();
+  const border = await badge.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { width: style.borderTopWidth, radius: style.borderTopLeftRadius };
+  });
+  expect(border.width).toBe("0px");
+  expect(border.radius).toBe("0px");
+});

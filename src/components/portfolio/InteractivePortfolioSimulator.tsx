@@ -210,7 +210,7 @@ export function InteractivePortfolioSimulator() {
   // dead links to case studies that do not exist.
   if (!currentChallenge || !currentStep) {
     return (
-      <div className="rounded-2xl border border-border bg-gradient-to-r from-foreground/5 to-foreground/10 p-8">
+      <div className="rounded-2xl border border-border bg-muted/40 p-8">
         <h2 className="text-2xl font-bold tracking-tight">Interactive Challenge Simulator</h2>
         <p className="mt-2 max-w-2xl text-muted-foreground">
           No published case studies are available to simulate yet. Check back once a
@@ -223,7 +223,7 @@ export function InteractivePortfolioSimulator() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="rounded-2xl border border-border bg-gradient-to-r from-foreground/5 to-foreground/10 p-8">
+      <div className="rounded-2xl border border-border bg-muted/40 p-8">
         <h2 className="text-2xl font-bold tracking-tight">
           Interactive Challenge Simulator
         </h2>
