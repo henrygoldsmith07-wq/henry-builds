@@ -170,6 +170,61 @@ function test(name, fn) {
   tests.push([name, fn]);
 }
 
+// --- vercel config schema ----------------------------------------------------
+
+/**
+ * Vercel validates vercel.json against https://openapi.vercel.sh/vercel.json
+ * before building, and the schema sets `additionalProperties: false` at every
+ * level. A stray `"comment"` key added to the CSP header in e6be1d86 made the
+ * file invalid and every production deployment from 2026-10-05 onward failed
+ * with a 400 before a build started, while CI stayed green because it never
+ * asked Vercel to read the config. Pin both the real file and the rejection.
+ */
+test("check-vercel-config accepts the real vercel.json", async () => {
+  const { code, stdout, stderr } = await runNode(
+    repoRoot,
+    script("scripts", "check-vercel-config.mjs"),
+  );
+  if (code !== 0) throw new Error(`expected exit 0, got ${code}\n${stderr || stdout}`);
+});
+
+test("check-vercel-config rejects an unknown key in a header object", async () => {
+  const dir = tempDir("vercel-config");
+  writeJson(path.join(dir, "vercel.json"), {
+    $schema: "https://openapi.vercel.sh/vercel.json",
+    headers: [
+      {
+        source: "/(.*)",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            comment: "not allowed by the schema",
+            value: "default-src 'self'",
+          },
+        ],
+      },
+    ],
+  });
+  const { code, stderr } = await runNode(dir, script("scripts", "check-vercel-config.mjs"));
+  if (code !== 1) throw new Error(`expected exit 1, got ${code}`);
+  if (!/headers\[0\]\.headers\[0\] \(Content-Security-Policy\) key "comment"/.test(stderr)) {
+    throw new Error(`missing the offending key in the error:\n${stderr}`);
+  }
+});
+
+test("check-vercel-config rejects an unknown top-level key", async () => {
+  const dir = tempDir("vercel-config-top");
+  writeJson(path.join(dir, "vercel.json"), {
+    $schema: "https://openapi.vercel.sh/vercel.json",
+    "//": "json cannot carry comments",
+  });
+  const { code, stderr } = await runNode(dir, script("scripts", "check-vercel-config.mjs"));
+  if (code !== 1) throw new Error(`expected exit 1, got ${code}`);
+  if (!/top-level key "\/\/"/.test(stderr)) {
+    throw new Error(`missing the offending key in the error:\n${stderr}`);
+  }
+});
+
 // --- validate-registry ------------------------------------------------------
 
 test("validate-registry accepts a minimal compliant registry", async () => {

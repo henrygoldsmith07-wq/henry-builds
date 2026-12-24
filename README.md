@@ -302,6 +302,14 @@ that inline script would break the deployed page while leaving local dev green.
 `bun run check:csp` compares the two and fails with the value to paste; CI runs
 it on every push.
 
+`vercel.json` is validated against Vercel's config schema
+(`https://openapi.vercel.sh/vercel.json`), which sets `additionalProperties:
+false` at every level: an unknown key — a `"comment"` beside a header, say —
+makes Vercel reject the file with a 400 before building, so every deployment
+fails while CI stays green. `bun run check:vercel` (also chained into
+`check:links`) rejects unknown top-level, header-rule and header-item keys; keep
+explanations in this README or in source comments, not in the JSON.
+
 ## Configuration
 
 | Variable | Where | Purpose |
