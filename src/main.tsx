@@ -11,6 +11,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router";
 import "./index.css";
 import "./types/global.d.ts";
+import { Skeleton } from "@/components/ui/skeleton";
 // Imported through the `@/` specifier so the build-time alias in
 // `vite.config.ts` matches it; a relative "./lib/vly-optional" would resolve to
 // the real module and defeat the whole point.
@@ -113,8 +114,18 @@ const { VlyToolbar, VlyInstrumentation } = vlyOptional;
 
 function RouteLoading() {
   return (
-    <div className="flex min-h-screen items-center justify-center">
-      <div className="animate-pulse text-muted-foreground">Loading...</div>
+    <div
+      className="portfolio-shell min-h-screen bg-background text-foreground"
+      role="status"
+      aria-label="Loading page"
+    >
+      <div className="mx-auto max-w-[1380px] px-5 pt-32 sm:px-8 lg:px-12">
+        <Skeleton className="h-3 w-40" />
+        <Skeleton className="mt-8 h-14 w-full max-w-3xl" />
+        <Skeleton className="mt-3 h-14 w-2/3 max-w-xl" />
+        <Skeleton className="mt-10 h-4 w-full max-w-md" />
+        <Skeleton className="mt-3 h-4 w-2/3 max-w-sm" />
+      </div>
     </div>
   );
 }

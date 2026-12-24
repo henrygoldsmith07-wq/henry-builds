@@ -75,8 +75,7 @@ export const profileData = {
    * the README says so. Profile copy that contradicts the repository is worse
    * than no copy, so it names the architecture that is actually there.
    */
-  currently:
-    "Building the projects listed here. Each one is its own repository now — they left the shared monorepo during the 2026-08 migration, which is why the archive is split across a dozen private repos rather than one tree.",
+  currently: "Building the projects listed here, each in its own repository.",
   learning: "Statistics, testing strategy and how to design a product constraint.",
   outsideCoding: "Fitness, cycling and football.",
   approach: "Start with a problem I actually have.",

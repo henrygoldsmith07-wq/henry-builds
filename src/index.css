@@ -291,11 +291,13 @@
 .skip-link { position: absolute; left: -9999px; top: 0; z-index: 100; background: var(--foreground); color: var(--background); padding: 10px 16px; font-size: 12px; font-weight: 600; border-radius: 0 0 8px 0; }
 .skip-link:focus { left: 0; }
 
-/* Stage badges — the site's main honesty surface, so they read as data, not decoration. */
-.stage-badge { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+/* Stage labels — the site's main honesty surface, so they read as data, not decoration.
+   Plain text with a dot: a pill on every project row makes the exception states
+   (CI red, CI unverified) look like everything else. */
+.stage-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
 .stage-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 /*
-   Lightness for the coloured badges is set by WCAG 1.4.3, not by taste.
+   Lightness for the coloured labels is set by WCAG 1.4.3, not by taste.
    These render at 10px, so they need 4.5:1 against the page background
    (~0.985 lightness). The previous oklch lightnesses of 0.48–0.52 landed
    around 2.9–3.4:1 — the same class of failure this file already documents
@@ -303,13 +305,13 @@
    adding opacity. 0.42–0.46 clears the threshold while keeping the hue.
    Verified in the browser against computed contrast, not by eye.
 */
-.stage-shipped { color: oklch(0.42 0.13 150); border-color: color-mix(in oklab, oklch(0.42 0.13 150) 35%, var(--border)); }
-.stage-beta { color: oklch(0.44 0.11 240); border-color: color-mix(in oklab, oklch(0.44 0.11 240) 35%, var(--border)); }
-.stage-prototype { color: oklch(0.46 0.12 65); border-color: color-mix(in oklab, oklch(0.46 0.12 65) 35%, var(--border)); }
+.stage-shipped { color: oklch(0.42 0.13 150); }
+.stage-beta { color: oklch(0.44 0.11 240); }
+.stage-prototype { color: oklch(0.46 0.12 65); }
 .stage-research { color: var(--muted-foreground); }
 /* No opacity here: fading muted-foreground to 0.75 dropped it to 3.44:1 against
-   the page background. Archived reads as archived through the dashed border. */
-.stage-archived { color: var(--muted-foreground); border-style: dashed; }
+   the page background. The word "Archived" carries the state. */
+.stage-archived { color: var(--muted-foreground); }
 .dark .stage-shipped { color: oklch(0.78 0.13 150); }
 .dark .stage-beta { color: oklch(0.76 0.10 240); }
 .dark .stage-prototype { color: oklch(0.80 0.11 65); }
@@ -425,7 +427,7 @@
    without changing the monospace 10px type. */
 .arch-path { display: inline-flex; align-items: center; min-height: 24px; padding-block: 3px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--muted-foreground); border-bottom: 1px dotted var(--border); word-break: break-all; }
 .arch-path:hover { color: var(--foreground); }
-.arch-invariant { display: flex; gap: 12px; border: 1px solid var(--border); border-left-width: 3px; border-left-color: var(--foreground); padding: 18px 20px; }
+.arch-invariant { display: flex; gap: 12px; border: 1px solid var(--border); padding: 18px 20px; }
 
 .case-nav { display: flex; flex-direction: column; background: var(--background); padding: 32px 24px; transition: background-color 180ms ease; }
 a.case-nav:hover { background: var(--muted); }

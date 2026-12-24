@@ -208,9 +208,6 @@ export default function Landing() {
                 <code className="text-foreground/70">registry/case-studies/</code>, merged with the
                 generated upstream, evidence-ledger, CI and source-status snapshots imported{" "}
                 {registryMeta.importedAt ? registryMeta.importedAt.slice(0, 10) : "on every build"}.
-                {" "}
-                <code className="text-foreground/70">registry:validate</code> refuses to publish a
-                claim that does not carry one of these pointers.
               </p>
             </div>
           </div>
@@ -448,11 +445,9 @@ export default function Landing() {
                   above.
                 </p>
                 <p className="mt-4 max-w-md text-xs leading-5 text-muted-foreground">
-                  A note on access: the repositories behind these projects are private,
-                  so evidence links that point at source will ask you to sign in to
-                  GitHub. What is verifiable without an account — CI runs, deployments,
-                  benchmarks and the numbers on each case study — is what the claims
-                  here actually rest on.
+                  The repositories are private, so source links ask you to sign in to
+                  GitHub. CI runs, deployments and the numbers on each case study are
+                  public.
                 </p>
                 
                 {/* Smart contact form toggle */}
