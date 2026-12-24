@@ -747,3 +747,29 @@ test("the hero states the local-business offer and jumps to it", async ({ page }
   await hero.getByRole("button", { name: /Work with me/i }).click();
   await expect(page.locator("#work-with-me")).toBeInViewport();
 });
+
+/*
+ * GitHub is the only contact channel the site publishes, so the contact
+ * section leads with a prefilled issue: one click opens the issue form with
+ * the enquiry template in it. The profile link must stay the only link whose
+ * accessible name says GitHub.
+ */
+test("the contact section leads with a prefilled issue link", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+
+  const contact = page.locator("#contact");
+  const issue = contact.getByRole("link", { name: /Start an issue/i });
+  await expect(issue).toBeVisible();
+  await expect(issue).toHaveAttribute(
+    "href",
+    /^https:\/\/github\.com\/henrygoldsmith07-wq\/henry-builds\/issues\/new\?title=Enquiry&body=/,
+  );
+  await expect(issue).toHaveAttribute("target", "_blank");
+  await expect(issue).toHaveAttribute("rel", /noopener/);
+
+  await expect(contact.getByRole("link", { name: /GitHub/ })).toHaveCount(1);
+  await expect(
+    contact.getByRole("link", { name: "start a prefilled issue", exact: true }),
+  ).toHaveAttribute("href", /issues\/new\?title=Enquiry/);
+});

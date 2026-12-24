@@ -440,8 +440,23 @@ export default function Landing() {
                   does not hold up against the evidence behind it, I would rather know.
                 </p>
                 <p className="mt-4 max-w-md text-sm leading-6 text-muted-foreground">
-                  For a website for your business: say what the business is and what you
-                  need. The founding rate and what is included are in{" "}
+                  For a website for your business:{" "}
+                  {profile.contact.issueUrl ? (
+                    <>
+                      <a
+                        href={profile.contact.issueUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline underline-offset-4"
+                      >
+                        start a prefilled issue
+                      </a>{" "}
+                      with the business name and what you need.{" "}
+                    </>
+                  ) : (
+                    <>say what the business is and what you need. </>
+                  )}
+                  The founding rate and what is included are in{" "}
                   <a href="#work-with-me" className="underline underline-offset-4">
                     Work with me
                   </a>{" "}
