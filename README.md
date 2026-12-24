@@ -182,6 +182,7 @@ bun run route-html             # after Vite: emit crawler-visible HTML per publi
 
 bun run audit:claims           # ban self-ratings and unfalsifiable superlatives
 bun run test:evidence           # regression-test the evidence gates themselves
+                                # (EVIDENCE_TEST_TIMEOUT_MS overrides the 120s per-scenario limit)
 bun run check:links            # internal assets, sitemap, built output
 bun run check:links:external   # also HEAD every external evidence link
 bun run check:links:github     # also verify GitHub blob/tree paths exist in their repos
