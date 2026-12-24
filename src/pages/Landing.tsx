@@ -97,10 +97,28 @@ export default function Landing() {
                 <p className="mt-4 max-w-md text-sm leading-6 text-muted-foreground">
                   {profile.intro}
                 </p>
+                {/*
+                  The shop window's first line for a local business owner: the
+                  approved offer (see Work with me, 05) is otherwise five
+                  sections down, past thirteen projects.
+                */}
+                <p className="mt-4 max-w-md text-sm leading-6 text-muted-foreground">
+                  {profile.offer.heroLine}{" "}
+                  <a href="#work-with-me" className="underline underline-offset-4">
+                    See the offer
+                  </a>
+                </p>
               </div>
               <div className="flex shrink-0 flex-wrap gap-3">
                 <button type="button" className="button-primary" onClick={() => scrollTo("work")}>
                   See the work <ArrowDown className="size-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="button-secondary"
+                  onClick={() => scrollTo("work-with-me")}
+                >
+                  Work with me
                 </button>
                 <Link to="/projects" className="button-secondary">
                   All {projects.length} projects

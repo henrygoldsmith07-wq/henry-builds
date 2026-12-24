@@ -726,3 +726,24 @@ test("the Work with me offer states its price and deliverables and its CTA reach
   await offer.getByRole("button", { name: /Talk about your business/i }).click();
   await expect(page.locator("#contact")).toBeInViewport();
 });
+
+/*
+ * The offer is five sections down, past thirteen projects. A business owner
+ * arriving from an outreach message should see it from the first screen: the
+ * hero states it in one line and its button jumps to the section.
+ */
+test("the hero states the local-business offer and jumps to it", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+
+  const hero = page.locator(".hero-section");
+  await expect(hero.getByText(/For Cardiff businesses/i)).toBeVisible();
+  await expect(hero.getByRole("link", { name: /See the offer/i })).toHaveAttribute(
+    "href",
+    "#work-with-me",
+  );
+
+  await hero.getByRole("button", { name: /Work with me/i }).click();
+  await expect(page.locator("#work-with-me")).toBeInViewport();
+});
