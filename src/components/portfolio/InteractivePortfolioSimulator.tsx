@@ -4,15 +4,9 @@ import { useState } from "react";
 
 /**
  * Interactive Portfolio Simulator
- * 
- * Lets hiring managers "simulate" working with me by exploring project challenges
- * in an interactive decision-making flow. Each simulation shows:
- * - The original problem statement
- * - Key constraints and trade-offs considered
- * - Final implementation choices made
- * - Real evidence links to source code
- * 
- * This transforms passive portfolio viewing into active engagement.
+ *
+ * Lets a visitor walk through a project's recorded decisions: the problem, the
+ * constraints, the choice that was made and the evidence behind it.
  */
 type SimulationStep = {
   type: "context" | "decision" | "outcome";
@@ -227,10 +221,6 @@ export function InteractivePortfolioSimulator() {
         <h2 className="text-2xl font-bold tracking-tight">
           Interactive Challenge Simulator
         </h2>
-        <p className="mt-2 text-muted-foreground max-w-2xl">
-          Explore real engineering decisions made during development. Click through scenarios
-          to see the problem, chosen approach, and final outcome—with proof links.
-        </p>
       </div>
 
       {/* Project Selector */}
@@ -418,20 +408,6 @@ export function InteractivePortfolioSimulator() {
         </div>
       )}
 
-      {/* Strategic Insight */}
-      <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-6">
-        <h3 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-          <Lightbulb className="size-5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-          Why This Matters
-        </h3>
-        <p className="mt-3 text-sm leading-6 text-foreground/85">
-          Most portfolios list technologies used or features shipped. This simulator reveals the{" "}
-          <strong>decision-making process behind each deliverable</strong>. Every engineering role requires making
-          trade-offs under constraints—the simulator shows exactly how those decisions were made,
-          why alternative approaches were rejected, and what evidence proves the choice was sound.
-          It transforms static portfolio review into an apprenticeship in applied judgment.
-        </p>
-      </div>
     </div>
   );
 }

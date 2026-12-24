@@ -15,6 +15,7 @@ import "./types/global.d.ts";
 // `vite.config.ts` matches it; a relative "./lib/vly-optional" would resolve to
 // the real module and defeat the whole point.
 import * as vlyOptional from "@/lib/vly-optional";
+import { PageSkeleton } from "@/components/portfolio/LoadingSkeleton";
 
 const Landing = lazy(() => import("./pages/Landing.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
@@ -110,14 +111,6 @@ normalizeCleanUrlPathname();
  * so the toolbar cannot appear without the editor that drives it.
  */
 const { VlyToolbar, VlyInstrumentation } = vlyOptional;
-
-function RouteLoading() {
-  return (
-    <div className="flex min-h-screen items-center justify-center">
-      <div className="animate-pulse text-muted-foreground">Loading...</div>
-    </div>
-  );
-}
 
 class PublicErrorBoundary extends Component<
   { children: ReactNode },
@@ -284,7 +277,7 @@ function AppRoutes() {
     <BrowserRouter>
       {vlyParentOrigin && <RouteSyncer />}
       <ScrollManager />
-      <Suspense fallback={<RouteLoading />}>
+      <Suspense fallback={<PageSkeleton />}>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/projects" element={<Projects />} />

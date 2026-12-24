@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUpRight, MoveUpRight } from "lucide-react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router";
 import { ContactActions, ContactActionsCompact } from "@/components/portfolio/ContactActions";
 import { ContactIntelligence } from "@/components/portfolio/ContactIntelligence";
@@ -272,20 +272,18 @@ export default function Landing() {
               return (
                 <article
                   key={project.slug}
-                  className="project-row group grid gap-8 lg:grid-cols-[0.95fr_1.05fr]"
+                  className="project-row group relative grid gap-8 lg:grid-cols-[0.95fr_1.05fr]"
                 >
                   <div className={flipped ? "lg:order-2" : ""}>
-                    <Link to={`/projects/${project.slug}`} tabIndex={-1} aria-hidden="true">
-                      {lead && (
-                        <ProjectPreview
-                          visual={lead}
-                          accent={project.accent}
-                          name={project.name}
-                          featured
-                          priority
-                        />
-                      )}
-                    </Link>
+                    {lead && (
+                      <ProjectPreview
+                        visual={lead}
+                        accent={project.accent}
+                        name={project.name}
+                        featured
+                        priority
+                      />
+                    )}
                   </div>
 
                   <div className={`flex flex-col justify-center ${flipped ? "lg:order-1" : ""}`}>
@@ -296,7 +294,13 @@ export default function Landing() {
                     </div>
 
                     <h3 className="mt-5 text-4xl font-semibold tracking-[-0.06em] sm:text-5xl">
-                      {project.name}
+                      {/* One stretched link makes the whole row the target. */}
+                      <Link
+                        to={`/projects/${project.slug}`}
+                        className="after:absolute after:inset-0 after:content-[''] group-hover:underline"
+                      >
+                        {project.name}
+                      </Link>
                     </h3>
                     <p className="mt-2 text-lg tracking-tight text-muted-foreground">
                       {project.tagline}
@@ -319,14 +323,6 @@ export default function Landing() {
                         ))}
                       </dl>
                     )}
-
-                    <Link to={`/projects/${project.slug}`} className="inline-link mt-9 w-fit">
-                      Read the case study
-                      <MoveUpRight
-                        className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                        aria-hidden="true"
-                      />
-                    </Link>
                   </div>
                 </article>
               );
