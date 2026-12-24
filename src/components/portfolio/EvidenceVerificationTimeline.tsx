@@ -181,19 +181,6 @@ export function EvidenceVerificationTimeline() {
         </dl>
       </div>
 
-      {/* Strategic Insight */}
-      <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-6">
-        <h3 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-          <Calendar className="size-5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-          Why This Matters
-        </h3>
-        <p className="mt-3 text-sm leading-6 text-foreground/85">
-          Static portfolios can claim things once and never verify them again. The evidence-first approach
-          requires <strong>ongoing verification</strong>. This timeline shows exactly when each project's
-          claims were last checked — transparently exposing what's current vs. what may have changed.
-          Fresh verifications demonstrate living code; stale ones warrant closer inspection before making hiring decisions.
-        </p>
-      </div>
     </div>
   );
 }

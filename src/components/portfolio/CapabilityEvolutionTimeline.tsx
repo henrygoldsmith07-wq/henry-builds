@@ -1,4 +1,4 @@
-import { ArrowRight, FileCode, GitBranch, Lightbulb, TrendingUp } from "lucide-react";
+import { ArrowRight, FileCode, Lightbulb, TrendingUp } from "lucide-react";
 import { projects, demonstratesOf } from "@/data/registry";
 
 /**
@@ -280,23 +280,6 @@ export function CapabilityEvolutionTimeline() {
         </div>
       </div>
 
-      {/* How to read this */}
-      <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/5 p-6">
-        <h3 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-          <GitBranch className="size-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-          How to Read This
-        </h3>
-        <p className="mt-3 text-sm leading-6 text-foreground/85">
-          This view reports capability coverage across the published case studies. Every
-          capability shown is declared in a project&apos;s demonstrates block, and the running
-          total simply counts distinct capabilities as projects are walked in registry
-          check/import order. Because that total is cumulative by construction, the bars
-          rise monotonically and say nothing about how quickly any capability was learned.
-          Ordering comes from the last registry check/import date, not from when work
-          happened. For evaluators: this is a breadth-of-coverage view, with its ordering
-          and limits stated rather than implied.
-        </p>
-      </div>
     </div>
   );
 }
