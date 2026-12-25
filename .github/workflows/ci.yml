@@ -29,14 +29,6 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
-      # The registry gates everything else: if a claim has no evidence, or a
-      # stage label is not earned, nothing downstream is worth running.
-      - name: Reject stale generated evidence
-        run: bun run registry:freshness
-
-      - name: Validate registry
-        run: bun run registry:validate
-
       - name: Fail if removed projects are not yet archived
         # Catches hand-edits that reintroduce a project whose source upstream is
         # gone, or an un-committed auto-archive from the sync workflow.
@@ -58,11 +50,6 @@ jobs:
         # Deterministic regex bans stay authoritative; classifier assist inside
         # is advisory-only and writes a metadata-only report (no claim text).
         run: bun run audit:claims -- --report classifier-report.json
-
-      # The evidence gates are code too. Exercise them against fixtures so
-      # a threshold or regex change cannot silently weaken the site.
-      - name: Test the evidence machinery
-        run: bun run test:evidence
 
       - name: Verify cited source paths
         env:
@@ -107,12 +94,32 @@ jobs:
       - name: Fail if generated files are stale
         # The build regenerates OG cards and the sitemap. If either differs from
         # what is committed, the repository is out of date with the registry.
+        if: always()
         run: |
           if ! git diff --quiet -- public/og public/sitemap.xml public/robots.txt; then
             echo "::error::Generated files are stale. Run 'bun run prebuild' and commit the result."
             git diff --stat -- public/og public/sitemap.xml public/robots.txt
             exit 1
           fi
+
+      # These three registry/evidence gates are red on main until the registry
+      # sync is restored (see issue #31): registry:freshness (6 stale layers),
+      # registry:validate (12 stale visual captures) and test:evidence (1
+      # fixture). They run last and with if: always() so type-check, lint,
+      # build, link checks, claim audits and every gate still report on each PR.
+      - name: Reject stale generated evidence
+        if: always()
+        run: bun run registry:freshness
+
+      - name: Validate registry
+        if: always()
+        run: bun run registry:validate
+
+      # The evidence gates are code too. Exercise them against fixtures so
+      # a threshold or regex change cannot silently weaken the site.
+      - name: Test the evidence machinery
+        if: always()
+        run: bun run test:evidence
 
       - uses: actions/upload-artifact@v4
         if: always()
