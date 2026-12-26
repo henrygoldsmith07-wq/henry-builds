@@ -46,8 +46,7 @@ const KINDS: { key: Kind; label: string; blurb: string }[] = [
   {
     key: "dead-end",
     label: "Dead ends",
-    blurb:
-      "Approaches that were built and then abandoned. This is the part of a portfolio that is normally left out and the part that says the most about how the work was done.",
+    blurb: "Approaches that were built and then abandoned.",
   },
   {
     key: "decision",
@@ -154,18 +153,13 @@ export default function BuildLog() {
           </h1>
           <p className="mt-7 max-w-2xl text-base leading-7 text-muted-foreground">
             {entries.length} recorded decisions, dead ends and stated limits across{" "}
-            {projects.length} projects. Everything here is pulled from a case
-            study — the constraint that was accepted, the approach that was tried
-            and dropped, or the limit that is still there. Nothing on this page
-            was written to make the work look tidier than it was.
+            {projects.length} projects, pulled from the case studies.
           </p>
 
           {undated && (
             <p className="mt-6 max-w-2xl border-l-2 border-border pl-4 text-sm leading-6 text-muted-foreground">
-              These entries are not dated, because the registry does not record
-              when each decision was taken. Showing a date would be inventing
-              one. They are grouped by kind instead, and they will gain a
-              chronology as the case studies record one.
+              Entries are not dated: the registry does not record when each
+              decision was taken. They are grouped by kind instead.
             </p>
           )}
         </section>

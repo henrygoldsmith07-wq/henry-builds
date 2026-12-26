@@ -1,4 +1,4 @@
-import { ArrowRight, FileCode, GitBranch, Lightbulb, TrendingUp } from "lucide-react";
+import { ArrowRight, FileCode, Lightbulb, TrendingUp } from "lucide-react";
 import { projects, demonstratesOf } from "@/data/registry";
 
 /**
@@ -156,10 +156,6 @@ export function CapabilityEvolutionTimeline() {
             <span className="size-3 rounded bg-foreground/70" />
             <span>Running count of distinct capabilities covered</span>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="size-3 rounded bg-foreground" />
-            <span>Hover for per-project detail</span>
-          </div>
         </div>
       </div>
 
@@ -171,11 +167,14 @@ export function CapabilityEvolutionTimeline() {
 
         <ol className="divide-y divide-border">
           {coverageByProject.map((snapshot, i) => (
-            <li key={i} className="group">
+            <li key={i} className="group relative">
               <div className="flex items-start gap-4 p-6">
-                {/* Connector line */}
+                {/* Connector line: from the bottom of this icon to the top of the next row's icon. */}
                 {i < coverageByProject.length - 1 && (
-                  <div className="absolute left-[3.5rem] top-12 h-full w-0.5 bg-foreground/10 group-last:hidden" />
+                  <div
+                    aria-hidden="true"
+                    className="absolute left-[calc(3rem-1px)] top-[4.5rem] h-[calc(100%-3rem)] w-0.5 bg-foreground/10"
+                  />
                 )}
 
                 {/* Icon */}
@@ -193,7 +192,7 @@ export function CapabilityEvolutionTimeline() {
                     <div>
                       <a
                         href={`/projects/${snapshot.project.slug}`}
-                        className="inline-flex items-center gap-2 font-semibold hover:underline"
+                        className="inline-flex items-center gap-2 font-semibold after:absolute after:inset-0 after:content-[''] group-hover:underline"
                       >
                         {snapshot.project.name}
                         <ArrowRight className="size-3 opacity-50" aria-hidden="true" />
@@ -211,11 +210,7 @@ export function CapabilityEvolutionTimeline() {
                     </div>
                     <span
                       title="First counted at this point in registry check/import order"
-                      className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                        snapshot.newCapabilities.length === 1
-                          ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
-                          : "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400"
-                      }`}
+                      className="text-xs font-medium text-muted-foreground"
                     >
                       {snapshot.newCapabilities.length === 1
                         ? "1 capability"
@@ -237,11 +232,9 @@ export function CapabilityEvolutionTimeline() {
                   </ul>
 
                   {/* Project Tags */}
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {snapshot.project.tags.slice(0, 3).map(tag => (
-                      <span key={tag} className="pill">{tag}</span>
-                    ))}
-                  </div>
+                  <p className="mt-4 text-xs text-muted-foreground">
+                    {snapshot.project.tags.slice(0, 3).join(" · ")}
+                  </p>
                 </div>
               </div>
             </li>
@@ -280,23 +273,6 @@ export function CapabilityEvolutionTimeline() {
         </div>
       </div>
 
-      {/* How to read this */}
-      <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/5 p-6">
-        <h3 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-          <GitBranch className="size-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-          How to Read This
-        </h3>
-        <p className="mt-3 text-sm leading-6 text-foreground/85">
-          This view reports capability coverage across the published case studies. Every
-          capability shown is declared in a project&apos;s demonstrates block, and the running
-          total simply counts distinct capabilities as projects are walked in registry
-          check/import order. Because that total is cumulative by construction, the bars
-          rise monotonically and say nothing about how quickly any capability was learned.
-          Ordering comes from the last registry check/import date, not from when work
-          happened. For evaluators: this is a breadth-of-coverage view, with its ordering
-          and limits stated rather than implied.
-        </p>
-      </div>
     </div>
   );
 }
