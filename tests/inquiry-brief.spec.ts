@@ -133,3 +133,40 @@ test("a failed copy says so visibly", async ({ page }) => {
   await page.getByRole("button", { name: "Copy brief" }).click();
   await expect(page.getByText(/copy it manually/i)).toBeVisible();
 });
+
+/*
+ * With no endpoint configured, Send inquiry cannot deliver anything. The form
+ * therefore leads with the one action that does work: a prefilled GitHub issue
+ * carrying the visitor's own message, projects and capabilities.
+ */
+test("the no-endpoint form offers a prefilled issue carrying what the visitor typed", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Smart contact options/i }).click();
+
+  const issueLink = page.getByRole("link", {
+    name: /Open a prefilled issue with this message/i,
+  });
+  await expect(issueLink).toBeVisible();
+  await expect(issueLink).toHaveAttribute("target", "_blank");
+  // With an empty form it still opens the issue template.
+  await expect(issueLink).toHaveAttribute("href", /issues\/new\?title=Enquiry/);
+
+  await page.locator("#name").fill("Brief Tester");
+  await page.locator("#message").fill(MESSAGE);
+  await page.locator("button").filter({ hasText: "Forq" }).first().click();
+  await page.getByRole("button", { name: "Backend Systems" }).click();
+
+  const href = (await issueLink.getAttribute("href")) ?? "";
+  const url = new URL(href);
+  expect(url.origin + url.pathname).toBe(
+    "https://github.com/henrygoldsmith07-wq/henry-builds/issues/new",
+  );
+  const body = url.searchParams.get("body") ?? "";
+  expect(body).toContain(MESSAGE);
+  expect(body).toContain("Name: Brief Tester");
+  expect(body).toContain("Projects: Forq");
+  expect(body).toContain("Capabilities: Backend Systems");
+  expect(url.searchParams.get("title")).toContain("Enquiry");
+});

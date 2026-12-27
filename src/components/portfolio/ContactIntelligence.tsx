@@ -97,6 +97,52 @@ function ProjectInterestSelector({
   );
 }
 
+const inquiryTypeLabels: Record<string, string> = {
+  consulting: "Consulting / Contract work",
+  employment: "Full-time employment",
+  collaboration: "Project collaboration",
+  speaking: "Speaking / Consulting",
+  learning: "Learning / Questions",
+  other: "Other",
+};
+
+/**
+ * Turn what the visitor typed into a prefilled GitHub issue URL. The site has
+ * no backend, so this is the one action that actually delivers a message:
+ * GitHub opens the new-issue form with the text already in the body and the
+ * visitor presses "Submit new issue" themselves.
+ */
+function buildIssueUrl({
+  base,
+  message,
+  name,
+  email,
+  inquiryType,
+  projectNames,
+  interestLabels,
+}: {
+  base: string;
+  message: string;
+  name: string;
+  email: string;
+  inquiryType: string;
+  projectNames: string[];
+  interestLabels: string[];
+}): string {
+  const url = new URL(base);
+  const lines: string[] = [];
+  if (message.trim()) lines.push(message.trim());
+  lines.push("");
+  lines.push(`Kind of work: ${inquiryTypeLabels[inquiryType] ?? inquiryType}`);
+  if (projectNames.length) lines.push(`Projects: ${projectNames.join(", ")}`);
+  if (interestLabels.length) lines.push(`Capabilities: ${interestLabels.join(", ")}`);
+  if (name.trim()) lines.push(`Name: ${name.trim()}`);
+  if (email.trim()) lines.push(`Email: ${email.trim()}`);
+  url.searchParams.set("title", `Enquiry — ${inquiryTypeLabels[inquiryType] ?? "General"}`);
+  url.searchParams.set("body", lines.join("\n").slice(0, 1800));
+  return url.toString();
+}
+
 /**
  * Main intelligent contact form component.
  * Integrates into the landing page or can be used standalone.
@@ -264,6 +310,25 @@ export function ContactIntelligence() {
       examples: ["CI pipeline optimization", "Automated testing frameworks"],
     },
   ];
+
+  // The working action when no endpoint is configured: a prefilled GitHub
+  // issue carrying the message, the projects and the capabilities chosen.
+  const watchedInquiryType = watch("inquiryType") ?? "consulting";
+  const prefilledIssueUrl = profile.contact.issueUrl
+    ? buildIssueUrl({
+        base: profile.contact.issueUrl,
+        message: watchedMessage ?? "",
+        name: watchedName ?? "",
+        email: watchedEmail ?? "",
+        inquiryType: watchedInquiryType,
+        projectNames: selectedProjects.map(
+          (slug) => projects.find((project) => project.slug === slug)?.name ?? slug,
+        ),
+        interestLabels: interestAreas
+          .filter((area) => selectedInterestAreas.includes(area.id))
+          .map((area) => area.label),
+      })
+    : null;
 
   // Toggle interest area selection
   const toggleInterestArea = (areaId: InterestArea) => {
@@ -641,12 +706,23 @@ export function ContactIntelligence() {
         </p>
       )}
 
+      {!endpointConfigured && prefilledIssueUrl && (
+        <a
+          href={prefilledIssueUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="button-primary w-full justify-center"
+        >
+          Open a prefilled issue with this message
+        </a>
+      )}
+
       {(submitError || !endpointConfigured) && (
         <button
           type="button"
           onClick={prepareBrief}
           disabled={!briefHasContent}
-          className="button-secondary w-full"
+          className="button-secondary w-full justify-center"
         >
           Prepare an evidence brief instead
         </button>
@@ -659,7 +735,9 @@ export function ContactIntelligence() {
         className={`w-full rounded-lg py-3 text-sm font-medium transition-all ${
           submitDisabled
             ? "cursor-not-allowed bg-muted text-muted-foreground"
-            : "button-primary"
+            : endpointConfigured
+              ? "button-primary"
+              : "button-secondary"
         }`}
       >
         {isSubmitting ? "Sending..." : "Send inquiry"}
