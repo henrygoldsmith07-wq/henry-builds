@@ -149,7 +149,7 @@ function LedgerPanel({ claimParam }: { claimParam: string }) {
             return (
               <li key={claim.id} className="rounded-2xl border border-border bg-background p-6">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <span className="rounded-full border border-border px-2 py-0.5 font-medium text-foreground">
+                  <span className="font-medium text-foreground">
                     {gradeLabel(claim.status)}
                   </span>
                   <span>{claim.id}</span>

@@ -1,11 +1,6 @@
 /**
- * Similar capabilities recommendation engine.
- * 
- * Suggests related projects based on demonstrated capabilities.
- * Powered entirely by registry data - no external APIs needed.
- * 
- * Example use case: User reading "Pulse" case study might also be
- * interested in "Rapport" which demonstrates similar grounding validation.
+ * Similar projects, matched on the capabilities the registry records for each
+ * one. No external data: the matches come from `demonstratesOf`.
  */
 
 import { ArrowRight, Cpu, Users } from "lucide-react";
@@ -102,8 +97,8 @@ function getSimilarProjects(
 }
 
 /**
- * Component displaying similar project recommendations.
- * Integrated into case study pages to increase engagement.
+ * Related projects, matched on the capabilities the registry records for each
+ * one. Each card is a single link to the other project's case study.
  */
 export function SimilarCapabilities({
   currentProject,
@@ -124,7 +119,7 @@ export function SimilarCapabilities({
         </span>
         <h2 className="flex items-center gap-2 text-xl font-semibold tracking-[-0.03em]">
           <ArrowRight className="size-4" aria-hidden="true" />
-          If you liked this, you might also want to see
+          Similar projects
         </h2>
       </div>
       
@@ -150,18 +145,7 @@ export function SimilarCapabilities({
               {/* Content */}
               <div className="flex flex-col justify-between p-6">
                 <div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="pill">{project.category}</span>
-                    {matchType === "both" && (
-                      <span className="pill">Both dimensions</span>
-                    )}
-                    {matchType === "technical" && (
-                      <span className="pill text-foreground/70">Technical match</span>
-                    )}
-                    {matchType === "product" && (
-                      <span className="pill text-foreground/70">Product match</span>
-                    )}
-                  </div>
+                  <p className="text-xs text-muted-foreground">{project.category}</p>
                   
                   <h3 className="mt-4 text-2xl font-semibold tracking-[-0.05em] group-hover:text-primary">
                     {project.name}
@@ -174,7 +158,7 @@ export function SimilarCapabilities({
                   {matchingCapabilities.length > 0 && (
                     <div className="mt-4 rounded-lg border border-border bg-muted p-4">
                       <p className="text-xs font-medium text-muted-foreground">
-                        Related because both demonstrate:
+                        Shared capabilities
                       </p>
                       <ul className="mt-2 space-y-1">
                         {matchingCapabilities.slice(0, 3).map((cap) => (
@@ -219,7 +203,7 @@ export function SimilarCapabilities({
       
       <div className="mt-8 text-center text-sm">
         <Link to="/compare" className="inline-link">
-          Compare all projects side-by-side <ArrowRight className="size-3.5 inline" />
+          Compare all projects <ArrowRight className="size-3.5 inline" />
         </Link>
       </div>
     </section>

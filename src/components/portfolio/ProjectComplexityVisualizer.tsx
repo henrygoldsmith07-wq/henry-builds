@@ -1,5 +1,4 @@
 import { Link } from "react-router";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { projects } from "@/data/registry";
 
@@ -58,7 +57,7 @@ export function ProjectComplexityVisualizer() {
       <div className="rounded-2xl border border-border bg-background p-8">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-2xl font-bold tracking-tight">Case-study shape</h2>
-          <Badge variant="outline">{shapes.length} projects</Badge>
+          <span className="text-sm text-muted-foreground">{shapes.length} projects</span>
         </div>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
           Counts taken directly from the case studies. There is no composite

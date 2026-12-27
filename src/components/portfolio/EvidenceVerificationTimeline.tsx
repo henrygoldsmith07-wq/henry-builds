@@ -3,14 +3,9 @@ import { projects, FRESH_CLAIM_WINDOW_DAYS, hasRedCi, hasCarriedCi, daysSinceVer
 
 /**
  * Evidence Verification Timeline
- * 
- * Shows when each project's claims were last verified, with visual indicators for:
- * - Fresh verifications (within window)
- * - Stale verifications (expired)
- * - Carried CI (no fresh check possible)
- * - Failed CI (latest run broke)
- * 
- * Demonstrates commitment to proof-first approach through temporal transparency.
+ *
+ * Shows when each project's claims were last verified: fresh, stale, carried
+ * forward from an earlier import, or behind a failed CI run.
  */
 export function EvidenceVerificationTimeline() {
   const timelineData = projects.map(project => {
@@ -26,7 +21,7 @@ export function EvidenceVerificationTimeline() {
     
     if (hasRedCi(project)) {
       status = "failed";
-      statusLabel = "CI Failed";
+      statusLabel = "CI failed";
       statusColor = "bg-red-500";
     } else if (hasCarriedCi(project)) {
       status = "carried";
@@ -112,7 +107,7 @@ export function EvidenceVerificationTimeline() {
       <div className="overflow-hidden rounded-2xl border border-border bg-border">
         <ol className="divide-y divide-border">
           {timelineData.map((project) => (
-            <li key={project.slug} className="group transition-colors hover:bg-foreground/5">
+            <li key={project.slug} className="group relative transition-colors hover:bg-foreground/5">
               <div className="flex items-center gap-4 p-5 sm:p-6">
                 <div className={`shrink-0 rounded-full ${project.statusColor}`}>
                   {getStatusIcon(project.status)}
@@ -120,16 +115,28 @@ export function EvidenceVerificationTimeline() {
                 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <h4 className="font-semibold tracking-tight">{project.name}</h4>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                      project.status === "fresh" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400" :
-                      project.status === "stale" ? "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400" :
-                      project.status === "carried" ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400" :
-                      project.status === "failed" ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" :
-                      "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-400"
-                    }`}>
-                      {project.statusLabel}
-                    </span>
+                    <h4 className="font-semibold tracking-tight">
+                      <a
+                        href={`/projects/${project.slug}`}
+                        className="after:absolute after:inset-0 after:content-[''] group-hover:underline"
+                      >
+                        {project.name}
+                      </a>
+                    </h4>
+                    {project.status === "fresh" ? (
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {project.statusLabel}
+                      </span>
+                    ) : (
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                        project.status === "stale" ? "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400" :
+                        project.status === "carried" ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400" :
+                        project.status === "failed" ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" :
+                        "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                      }`}>
+                        {project.statusLabel}
+                      </span>
+                    )}
                   </div>
                   
                   {project.verifiedAt && (
@@ -144,13 +151,6 @@ export function EvidenceVerificationTimeline() {
                       ({project.daysSinceVerified} days ago)
                     </p>
                   )}
-                  
-                  <a
-                    href={`/projects/${project.slug}`}
-                    className="mt-2 inline-flex items-center text-xs font-semibold text-foreground/60 group-hover:text-foreground transition-colors"
-                  >
-                    View case study →
-                  </a>
                 </div>
               </div>
             </li>
@@ -181,19 +181,6 @@ export function EvidenceVerificationTimeline() {
         </dl>
       </div>
 
-      {/* Strategic Insight */}
-      <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-6">
-        <h3 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-          <Calendar className="size-5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-          Why This Matters
-        </h3>
-        <p className="mt-3 text-sm leading-6 text-foreground/85">
-          Static portfolios can claim things once and never verify them again. The evidence-first approach
-          requires <strong>ongoing verification</strong>. This timeline shows exactly when each project's
-          claims were last checked — transparently exposing what's current vs. what may have changed.
-          Fresh verifications demonstrate living code; stale ones warrant closer inspection before making hiring decisions.
-        </p>
-      </div>
     </div>
   );
 }

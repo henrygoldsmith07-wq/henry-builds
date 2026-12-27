@@ -1,9 +1,8 @@
 /**
  * Claim freshness monitor.
- * 
- * Visualizes evidence age across all projects and identifies stale claims
- * approaching the expiration window. Helps maintain the proof-first integrity
- * of the portfolio.
+ *
+ * Shows the age of each project's evidence and flags claims past the
+ * verification window.
  */
 
 import { AlertTriangle, CheckCircle2, Clock, TriangleAlert } from "lucide-react";
@@ -108,12 +107,12 @@ export function ClaimFreshnessReport() {
     <div className="space-y-6">
       {/* Summary header */}
       <div className="rounded-xl border border-border bg-background p-6">
-        <h2 className="text-lg font-semibold">Evidence Freshness Overview</h2>
+        <h2 className="text-lg font-semibold">Evidence freshness</h2>
         
         <div className="mt-6 grid gap-4 sm:grid-cols-4">
           <div className="rounded-lg border border-green-500/30 bg-green-500/5 p-4">
-            <div className="flex items-center gap-2 text-green-500">
-              <CheckCircle2 className="size-5" />
+            <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="size-5" aria-hidden="true" />
               <span className="font-medium">Healthy</span>
             </div>
             <p className="mt-2 text-2xl font-semibold tracking-tight">{healthyProjects.length}</p>
@@ -121,18 +120,18 @@ export function ClaimFreshnessReport() {
           </div>
           
           <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-4">
-            <div className="flex items-center gap-2 text-red-500">
-              <TriangleAlert className="size-5" />
-              <span className="font-medium">Stale Evidence</span>
+            <div className="flex items-center gap-2 text-red-700 dark:text-red-400">
+              <TriangleAlert className="size-5" aria-hidden="true" />
+              <span className="font-medium">Stale evidence</span>
             </div>
             <p className="mt-2 text-2xl font-semibold tracking-tight">{staleProjects.length}</p>
             <p className="text-xs text-muted-foreground">Needs verification refresh</p>
           </div>
           
           <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/5 p-4">
-            <div className="flex items-center gap-2 text-yellow-500">
-              <Clock className="size-5" />
-              <span className="font-medium">Average Age</span>
+            <div className="flex items-center gap-2 tone-warn">
+              <Clock className="size-5" aria-hidden="true" />
+              <span className="font-medium">Average age</span>
             </div>
             <p className="mt-2 text-2xl font-semibold tracking-tight">
               {averageAge === null ? "—" : `${averageAge}d`}
@@ -142,7 +141,7 @@ export function ClaimFreshnessReport() {
           
           <div className="rounded-lg border border-border bg-background p-4">
             <div className="flex items-center gap-2 text-muted-foreground">
-              <AlertTriangle className="size-5" />
+              <AlertTriangle className="size-5" aria-hidden="true" />
               <span className="font-medium">Threshold</span>
             </div>
             <p className="mt-2 text-2xl font-semibold tracking-tight">{FRESH_CLAIM_WINDOW_DAYS}d</p>
@@ -153,7 +152,7 @@ export function ClaimFreshnessReport() {
       
       {/* Detailed list */}
       <div className="space-y-4">
-        <h3 className="font-medium">Project-by-Project Breakdown</h3>
+        <h3 className="font-medium">By project</h3>
         
         {metrics.map((metric) => (
           <div
@@ -167,7 +166,7 @@ export function ClaimFreshnessReport() {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-3">
                   <h4 className="font-semibold">{metric.projectName}</h4>
-                  <span className="pill">{metric.stage}</span>
+                  <span className="text-xs text-muted-foreground">{metric.stage}</span>
                 </div>
                 
                 <div className="mt-3 flex flex-wrap gap-6 text-sm">
@@ -194,13 +193,13 @@ export function ClaimFreshnessReport() {
               {/* Status indicators */}
               <div className="flex flex-wrap gap-2 self-start sm:self-center">
                 {metric.needsRefresh ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2.5 py-1 text-xs font-medium text-red-500">
-                    <TriangleAlert className="size-3.5" />
+                  <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2.5 py-1 text-xs font-medium text-red-700 dark:text-red-400">
+                    <TriangleAlert className="size-3.5" aria-hidden="true" />
                     Needs attention
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-green-500/10 px-2.5 py-1 text-xs font-medium text-green-500">
-                    <CheckCircle2 className="size-3.5" />
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                    <CheckCircle2 className="size-3.5" aria-hidden="true" />
                     Fresh
                   </span>
                 )}
@@ -210,10 +209,10 @@ export function ClaimFreshnessReport() {
             {/* Warnings */}
             {metric.warnings.length > 0 && (
               <div className="border-t border-red-500/20 bg-red-500/5 p-4">
-                <p className="text-xs font-medium text-red-500 mb-2">Warnings:</p>
+                <p className="text-xs font-medium text-red-700 dark:text-red-400 mb-2">Warnings:</p>
                 <ul className="space-y-1">
                   {metric.warnings.map((warning, i) => (
-                    <li key={i} className="flex items-start gap-2 text-xs text-red-500/80">
+                    <li key={i} className="flex items-start gap-2 text-xs text-red-700 dark:text-red-400">
                       <span className="mt-1 size-1.5 shrink-0 rounded-full bg-red-500" />
                       <span>{warning.message}</span>
                     </li>
@@ -229,14 +228,13 @@ export function ClaimFreshnessReport() {
       {staleProjects.length > 0 && (
         <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-6">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 size-5 text-amber-500 shrink-0" />
+            <AlertTriangle className="mt-0.5 size-5 shrink-0 tone-warn" aria-hidden="true" />
             <div className="flex-1">
-              <h3 className="font-semibold text-amber-500">Action Required</h3>
-              <p className="mt-1 text-sm text-amber-500/80">
-                {staleProjects.length} project{staleProjects.length > 1 ? "s" : ""} require evidence refresh. 
-                Run <code className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-500">bun run registry:refresh</code> to update case studies, 
-                or manually review outdated claims at{" "}
-                <a href="/compare" className="underline hover:text-amber-500">/compare</a>.
+              <h3 className="font-semibold tone-warn">Stale claims</h3>
+              <p className="mt-1 text-sm tone-warn">
+                {staleProjects.length} project{staleProjects.length > 1 ? "s" : ""} have claims older than{" "}
+                {FRESH_CLAIM_WINDOW_DAYS} days or a warning below. Their case studies say so; compare them on{" "}
+                <a href="/compare" className="underline">/compare</a>.
               </p>
             </div>
           </div>
@@ -246,10 +244,8 @@ export function ClaimFreshnessReport() {
       {/* Help text */}
       <div className="rounded-xl border border-border bg-muted p-4 text-xs text-muted-foreground">
         <p>
-          Evidence freshness is tracked automatically via case study metadata. Claims older than{" "}
-          <strong>{FRESH_CLAIM_WINDOW_DAYS} days</strong> are marked as stale and may expire. 
-          The CI validation pipeline enforces this policy before publishing updates.
-          Each project shows when its last verification occurred and any associated risks.
+          Claims older than <strong>{FRESH_CLAIM_WINDOW_DAYS} days</strong> are marked stale.
+          Each project shows when its claims were last checked and what needs attention.
         </p>
       </div>
     </div>
