@@ -211,6 +211,13 @@ export const profileData = {
    */
   contact: {
     github: "https://github.com/henrygoldsmith07-wq",
+    /**
+     * Prefilled GitHub issue form for enquiries. The site has no backend, so
+     * this is the one channel that actually delivers a message: the contact
+     * form appends what the visitor typed to this URL's body.
+     */
+    issueUrl:
+      "https://github.com/henrygoldsmith07-wq/henry-builds/issues/new?title=Enquiry&body=Business%20name%20(if%20any)%3A%0AWhat%20you%20need%3A%0ABest%20way%20to%20reply%3A%0A",
     /** Empty until he supplies one; the site hides the row rather than showing a dead mailto. */
     email: "",
     /** Empty until he supplies one. */
