@@ -43,9 +43,9 @@ export function ProjectPreview({
       style={{ backgroundColor: accent }}
     >
       <div
-        className={`absolute inset-0 ${
+        className={`preview-chrome absolute inset-0 ${
           isDark ? "bg-[#171817]" : "bg-[#f8f7f3]"
-        } m-4 overflow-hidden rounded-xl border border-black/10 shadow-[0_18px_50px_rgba(20,25,20,0.12)]`}
+        } m-4 overflow-hidden rounded-[4px] border border-black/10 shadow-[0_18px_50px_rgba(20,25,20,0.12)]`}
       >
         {visual.kind === "screenshot" ? (
           <img
