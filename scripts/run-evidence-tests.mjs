@@ -166,8 +166,8 @@ function writeRegistry(dir, studies) {
 }
 
 const tests = [];
-function test(name, fn) {
-  tests.push([name, fn]);
+function test(name, fn, { shared = false } = {}) {
+  tests.push([name, fn, shared]);
 }
 
 // --- validate-registry ------------------------------------------------------
@@ -1055,7 +1055,7 @@ for (const script of [
     if (/TypeError|ReferenceError|is not a function|Cannot read properties/.test(stdout + stderr)) {
       throw new Error(`${relative} printed an engine error:\n${stderr.split("\n").slice(-6).join("\n")}`);
     }
-  });
+  }, { shared: true });
 }
 
 
@@ -1146,7 +1146,7 @@ test("link health is not written without --external", async () => {
         "a network-free run cannot attest to link health",
     );
   }
-});
+}, { shared: true });
 
 test("check-links --external records link health in the registry", async () => {
   // Mirrors the --github test above: the real outcome depends on the network, so
@@ -1176,7 +1176,7 @@ test("check-links --external records link health in the registry", async () => {
   } finally {
     if (fs.existsSync(target)) fs.unlinkSync(target);
   }
-});
+}, { shared: true });
 
 test("check-links --external attributes one evidence link from each of the six groups", async () => {
   // The external collector must draw from exactly the six groups the UI counts:
@@ -1459,7 +1459,7 @@ test("generate-route-html is idempotent across two consecutive runs", async () =
       throw new Error(`${file} changed between two consecutive generator runs`);
     }
   }
-});
+}, { shared: true });
 
 /**
  * The build-log page is where a reader audits what the site guarantees, so the
@@ -1536,7 +1536,7 @@ for (const { label, write, expect, absent } of linkHealthStates) {
       if (existed) fs.writeFileSync(target, backup);
       else if (fs.existsSync(target)) fs.unlinkSync(target);
     }
-  });
+  }, { shared: true });
 }
 
 // --- the publication gate ---------------------------------------------------
@@ -1845,15 +1845,55 @@ test("generate-og removes cards for projects that are no longer published", asyn
 // --- runner ------------------------------------------------------------------
 
 console.log(`run-evidence-tests: ${tests.length} scenarios\n`);
-for (const [name, fn] of tests) {
+
+// Every scenario builds its own temp registry and spawns its own subprocesses,
+// so most of them can run alongside each other. A small worker pool keeps the
+// machine busy without oversubscribing the 4 cores; results are printed in the
+// original order so the log stays diffable.
+//
+// A handful of scenarios deliberately exercise the real repository — they write
+// registry/link-health.json or regenerate dist/*.html — so they are marked
+// `shared` and run one at a time after the pool, where they cannot race each
+// other or the fixtures.
+const concurrency = Math.max(
+  1,
+  Math.min(
+    4,
+    typeof os.availableParallelism === "function" ? os.availableParallelism() : os.cpus().length,
+  ),
+);
+const results = new Array(tests.length);
+
+async function runOne(index) {
+  const [name, fn] = tests[index];
   try {
     await fn();
-    passed++;
-    console.log(`  ok   ${name}`);
+    results[index] = { name, ok: true };
   } catch (error) {
+    results[index] = { name, ok: false, message: String(error.message) };
+  }
+}
+
+const parallel = [];
+const shared = [];
+tests.forEach(([, , isShared], index) => (isShared ? shared : parallel).push(index));
+
+let cursor = 0;
+await Promise.all(
+  Array.from({ length: concurrency }, async () => {
+    while (cursor < parallel.length) await runOne(parallel[cursor++]);
+  }),
+);
+for (const index of shared) await runOne(index);
+
+for (const result of results) {
+  if (result.ok) {
+    passed++;
+    console.log(`  ok   ${result.name}`);
+  } else {
     failed++;
     console.error(
-      `  FAIL ${name}\n       ${String(error.message).split("\n").join("\n       ")}`,
+      `  FAIL ${result.name}\n       ${result.message.split("\n").join("\n       ")}`,
     );
   }
 }
