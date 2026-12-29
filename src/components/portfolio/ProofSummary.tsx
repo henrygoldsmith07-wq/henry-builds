@@ -27,7 +27,7 @@ function Stat({
         <Icon className="size-3.5" aria-hidden="true" />
         {label}
       </p>
-      <p className="mt-4 text-3xl font-semibold tracking-[-0.04em] tabular-nums">{value}</p>
+      <p className="mt-4 text-5xl font-semibold tracking-[-0.05em] tabular-nums">{value}</p>
       <p className="mt-2 text-xs leading-5 text-muted-foreground">{detail}</p>
     </div>
   );

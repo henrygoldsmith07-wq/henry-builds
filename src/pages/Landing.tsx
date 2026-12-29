@@ -312,7 +312,7 @@ export default function Landing() {
                             <dt className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
                               {metric.label}
                             </dt>
-                            <dd className="mt-1 text-base font-semibold tracking-tight">
+                            <dd className="mt-1 text-2xl font-semibold tracking-[-0.04em] tabular-nums">
                               {metric.value}
                             </dd>
                           </div>
