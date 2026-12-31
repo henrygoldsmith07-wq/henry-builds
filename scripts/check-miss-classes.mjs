@@ -120,6 +120,31 @@ for (const page of pages) {
   }
 }
 
+// A workflow step that reads a generated file must tolerate its absence: when
+// an earlier step fails, the file was never written and the job reports a
+// second, misleading "Cannot find module" error instead of the real failure.
+const workflows = path.join(root, ".github/workflows");
+if (fs.existsSync(workflows)) {
+  for (const entry of fs.readdirSync(workflows)) {
+    if (!/\.ya?ml$/.test(entry)) continue;
+    const relative = `.github/workflows/${entry}`;
+    const text = fs.readFileSync(path.join(workflows, entry), "utf8");
+    text.split("\n").forEach((line, index) => {
+      const required = [...line.matchAll(/require\(['"]\.\/([^'"]+)['"]\)/g)].map((m) => m[1]);
+      for (const file of required) {
+        if (!line.includes("existsSync")) {
+          findings.push({
+            rule: "ci-artefact-guard",
+            file: relative,
+            line: index + 1,
+            detail: `reads ./${file} without checking it exists — an earlier failing step leaves it missing and the job reports a second, misleading error`,
+          });
+        }
+      }
+    });
+  }
+}
+
 if (asJson) {
   console.log(JSON.stringify({ keyframes: [...keyframes].sort(), findings }, null, 2));
 } else {

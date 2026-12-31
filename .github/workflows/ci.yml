@@ -91,7 +91,7 @@ jobs:
       - name: Classifier report (category, confidence, rule)
         if: always()
         run: |
-          node -e "const r=require('./classifier-report.json');for(const i of r.items)console.log(i.id+' | '+i.category+' | '+i.confidence+' | '+i.rule+' | '+i.status)"
+          node -e "const fs=require('fs');if(!fs.existsSync('./classifier-report.json')){console.log('classifier-report.json not written (an earlier step failed before the claims audit ran)');process.exit(0)}const r=require('./classifier-report.json');for(const i of r.items)console.log(i.id+' | '+i.category+' | '+i.confidence+' | '+i.rule+' | '+i.status)"
 
       - uses: actions/upload-artifact@v4
         if: always()
