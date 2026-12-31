@@ -18,6 +18,16 @@ permissions:
   contents: read
 
 jobs:
+  miss-classes:
+    name: Miss-class check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - run: bun scripts/check-miss-classes.mjs
+
   verify:
     name: Types, lint, registry, claims, evidence tests, build, links
     runs-on: ubuntu-latest
@@ -81,7 +91,7 @@ jobs:
       - name: Classifier report (category, confidence, rule)
         if: always()
         run: |
-          node -e "const r=require('./classifier-report.json');for(const i of r.items)console.log(i.id+' | '+i.category+' | '+i.confidence+' | '+i.rule+' | '+i.status)"
+          node -e "const fs=require('fs');if(!fs.existsSync('./classifier-report.json')){console.log('classifier-report.json not written (an earlier step failed before the claims audit ran)');process.exit(0)}const r=require('./classifier-report.json');for(const i of r.items)console.log(i.id+' | '+i.category+' | '+i.confidence+' | '+i.rule+' | '+i.status)"
 
       - uses: actions/upload-artifact@v4
         if: always()

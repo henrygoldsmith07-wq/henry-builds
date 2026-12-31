@@ -40,6 +40,7 @@
     "test:claim-cache": "node scripts/test-claim-cache.mjs",
     "check:route-html": "node scripts/check-route-html.mjs",
     "check:csp": "node scripts/check-csp-inline-hash.mjs",
+    "check:miss-classes": "node scripts/check-miss-classes.mjs",
     "check:links": "node scripts/check-links.mjs && node scripts/check-route-html.mjs && node scripts/check-csp-inline-hash.mjs",
     "check:links:external": "node scripts/check-links.mjs --external",
     "check:links:github": "node scripts/check-links.mjs --github",
@@ -53,7 +54,7 @@
     "test:visual:update": "playwright test tests/visual.spec.ts --update-snapshots",
     "lighthouse": "lhci autorun",
 
-    "verify": "bun run registry:freshness && bun run registry:validate && bun run archive:removed:check && bun run audit:claims && bun run test:evidence && bun run verify:sources && tsc -b && bun run lint && bun run build && bun run check:links"
+    "verify": "bun run check:miss-classes && bun run registry:freshness && bun run registry:validate && bun run archive:removed:check && bun run audit:claims && bun run test:evidence && bun run verify:sources && tsc -b && bun run lint && bun run build && bun run check:links"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
