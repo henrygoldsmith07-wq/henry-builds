@@ -18,6 +18,16 @@ permissions:
   contents: read
 
 jobs:
+  miss-classes:
+    name: Miss-class check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - run: bun scripts/check-miss-classes.mjs
+
   verify:
     name: Types, lint, registry, claims, evidence tests, build, links
     runs-on: ubuntu-latest
